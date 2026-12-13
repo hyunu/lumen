@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { relativeTime } from '../lib/colors'
 import { countNodes } from '../lib/outline'
+import { disconnectGithubVault } from '../lib/vaultSync'
 import { useStore } from '../store'
+import { useVault } from '../vaultStore'
 
 export function Sidebar() {
   const projects = useStore((s) => s.projects)
@@ -41,6 +43,7 @@ export function Sidebar() {
         >
           +
         </button>
+        <AccountMark />
       </aside>
     )
   }
@@ -142,7 +145,71 @@ export function Sidebar() {
           )
         })}
       </div>
+      <AccountBar />
     </aside>
+  )
+}
+
+function AccountBar() {
+  const setOverlay = useStore((s) => s.setOverlay)
+  const login = useVault((s) => s.githubLogin)
+  const avatar = useVault((s) => s.githubAvatar)
+  if (login) {
+    return (
+      <div className="flex items-center gap-3 border-t border-[var(--line)] px-4 py-3">
+        {avatar ? (
+          <img src={avatar} alt="" className="h-8 w-8 rounded-full" />
+        ) : (
+          <div className="grid h-8 w-8 place-items-center rounded-full bg-[var(--elev)] text-[11px]">{login.slice(0, 1)}</div>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[13px]">{login}</div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setOverlay('vault')}
+              className="text-[11px] text-[var(--faint)] hover:text-[var(--muted)]"
+            >
+              저장소
+            </button>
+            <button
+              onClick={() => void disconnectGithubVault()}
+              className="text-[11px] text-[var(--faint)] hover:text-[var(--muted)]"
+            >
+              로그아웃
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <button
+      onClick={() => setOverlay('vault')}
+      className="mx-4 mb-4 rounded-2xl border border-[var(--line)] px-3.5 py-2.5 text-left text-sm text-[var(--text)] hover:border-[var(--line-strong)]"
+    >
+      GitHub으로 로그인
+    </button>
+  )
+}
+
+function AccountMark() {
+  const setOverlay = useStore((s) => s.setOverlay)
+  const login = useVault((s) => s.githubLogin)
+  const avatar = useVault((s) => s.githubAvatar)
+  return (
+    <button
+      title={login ?? 'GitHub으로 로그인'}
+      onClick={() => setOverlay('vault')}
+      className="mt-3 overflow-hidden rounded-full"
+    >
+      {avatar ? (
+        <img src={avatar} alt="" className="h-8 w-8 rounded-full" />
+      ) : (
+        <div className="grid h-8 w-8 place-items-center rounded-full border border-[var(--line)] text-[10px] text-[var(--muted)]">
+          {login ? login.slice(0, 1) : 'GH'}
+        </div>
+      )}
+    </button>
   )
 }
 

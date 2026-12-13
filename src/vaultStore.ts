@@ -6,6 +6,8 @@ type VaultState = {
   phase: VaultPhase
   fileName: string | null
   githubUrl: string | null
+  githubLogin: string | null
+  githubAvatar: string | null
   lastSavedAt: number | null
   error: string | null
   pickerAvailable: boolean
@@ -16,6 +18,8 @@ export const useVault = create<VaultState>((set) => ({
   phase: 'local',
   fileName: null,
   githubUrl: null,
+  githubLogin: null,
+  githubAvatar: null,
   lastSavedAt: null,
   error: null,
   pickerAvailable: false,

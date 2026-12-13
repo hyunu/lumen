@@ -31,6 +31,7 @@ export function CommandPalette() {
       { id: 'search', label: '노드 검색', hint: '⌘F', run: () => setOverlay('search') },
       { id: 'settings', label: '설정 · 테마와 글꼴', hint: '⌘,', run: () => setOverlay('settings') },
       { id: 'sidebar', label: '사이드바 접기/펼치기', hint: '⌘\\', run: () => toggleSidebar() },
+      { id: 'login', label: 'GitHub 로그인', hint: '⌘S', run: () => setOverlay('vault') },
       { id: 'vault', label: '저장 위치 · GitHub / 파일', hint: '⌘S', run: () => setOverlay('vault') },
       ...projects.map((p) => ({
         id: `p-${p.id}`,
@@ -46,7 +47,7 @@ export function CommandPalette() {
   const run = (i: number) => {
     const item = items[i]
     if (!item) return
-    if (item.id !== 'help' && item.id !== 'search' && item.id !== 'vault' && item.id !== 'settings') setOverlay('none')
+    if (item.id !== 'help' && item.id !== 'search' && item.id !== 'vault' && item.id !== 'login' && item.id !== 'settings') setOverlay('none')
     item.run()
   }
 

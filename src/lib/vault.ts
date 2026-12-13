@@ -20,10 +20,17 @@ const STORE = 'handles'
 const HANDLE_KEY = 'file'
 const GITHUB_KEY = 'github'
 
+export type GithubUser = {
+  login: string
+  name: string | null
+  avatarUrl: string
+}
+
 export type GithubAuth = {
   token: string
   gistId: string
   htmlUrl: string
+  user?: GithubUser
 }
 
 type PickerWindow = Window & {

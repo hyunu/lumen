@@ -3,10 +3,12 @@ import {
   currentGithub,
   disconnectGithubAuth,
   gistUrl,
+  githubUser,
   pullGithub,
   pushGithub,
   restoreGithubAuth,
 } from './github'
+import { startDeviceLogin, waitForDeviceLogin, type DeviceSession } from './githubOAuth'
 import {
   canPickFile,
   createVaultFile,
@@ -70,10 +72,13 @@ function displayName(): string | null {
 }
 
 function refreshStatus(phase: 'saved' | 'saving' | 'error' | 'local' | 'connecting', extra?: { error?: string | null; lastSavedAt?: number | null }) {
+  const user = githubUser()
   useVault.getState().set({
     phase: hasRemote() ? phase : 'local',
     fileName: displayName(),
     githubUrl: gistUrl(),
+    githubLogin: user?.login ?? null,
+    githubAvatar: user?.avatarUrl ?? null,
     error: extra?.error ?? null,
     lastSavedAt: extra?.lastSavedAt ?? useVault.getState().lastSavedAt,
   })
@@ -178,6 +183,38 @@ export async function connectGithubVault(token: string): Promise<void> {
   }
 }
 
+export async function beginGithubLogin(): Promise<DeviceSession> {
+  useVault.getState().set({ phase: 'connecting', error: null })
+  try {
+    return await startDeviceLogin()
+  } catch (err) {
+    refreshStatus(hasRemote() ? 'error' : 'local', {
+      error: err instanceof Error ? err.message : 'GitHub 로그인을 시작하지 못했습니다',
+    })
+    throw err
+  }
+}
+
+export async function completeGithubLogin(session: DeviceSession, signal?: AbortSignal): Promise<void> {
+  try {
+    const token = await waitForDeviceLogin(session, signal)
+    await connectGithubVault(token)
+  } catch (err) {
+    if (isAbort(err)) {
+      refreshStatus(hasRemote() ? 'saved' : 'local')
+      return
+    }
+    refreshStatus(hasRemote() ? 'error' : 'local', {
+      error: err instanceof Error ? err.message : 'GitHub에 로그인하지 못했습니다',
+    })
+    throw err
+  }
+}
+
+export function isAbort(err: unknown): boolean {
+  return err instanceof DOMException && err.name === 'AbortError'
+}
+
 export async function importVaultText(raw: string): Promise<void> {
   const data = parseVault(raw)
   ready = false
@@ -232,7 +269,14 @@ export async function bootVault(): Promise<void> {
     const query = await file.queryPermission({ mode: 'readwrite' })
     if (query !== 'granted' && !github) {
       ready = true
-      useVault.getState().set({ phase: 'needs-permission', fileName: file.name, githubUrl: gistUrl() })
+      const user = githubUser()
+      useVault.getState().set({
+        phase: 'needs-permission',
+        fileName: file.name,
+        githubUrl: gistUrl(),
+        githubLogin: user?.login ?? null,
+        githubAvatar: user?.avatarUrl ?? null,
+      })
       return
     }
   }
@@ -269,8 +313,4 @@ export async function bootVault(): Promise<void> {
       error: err instanceof Error ? err.message : '저장소를 읽지 못했습니다',
     })
   }
-}
-
-function isAbort(err: unknown): boolean {
-  return err instanceof DOMException && err.name === 'AbortError'
 }

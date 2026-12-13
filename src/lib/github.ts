@@ -1,4 +1,12 @@
-import { persistGithub, parseVault, restoreGithub, VAULT_FILENAME, type GithubAuth, type VaultPayload } from './vault'
+import {
+  persistGithub,
+  parseVault,
+  restoreGithub,
+  VAULT_FILENAME,
+  type GithubAuth,
+  type GithubUser,
+  type VaultPayload,
+} from './vault'
 
 const GIST_DESC = 'Lumen 마인드맵'
 const API = 'https://api.github.com'
@@ -74,9 +82,17 @@ export async function connectGithub(token: string, payload: VaultPayload): Promi
     })
     gist = (await res.json()) as Gist
   }
-  auth = { token: trimmed, gistId: gist.id, htmlUrl: gist.html_url }
+  const user = await fetchGithubUser(trimmed)
+  auth = { token: trimmed, gistId: gist.id, htmlUrl: gist.html_url, user }
   await persistGithub(auth)
   return auth
+}
+
+export async function fetchGithubUser(token: string): Promise<GithubUser> {
+  const res = await request(token, '/user')
+  const body = (await res.json()) as { login?: string; name?: string | null; avatar_url?: string }
+  if (!body.login) throw new Error('GitHub 사용자 정보를 읽지 못했습니다')
+  return { login: body.login, name: body.name ?? null, avatarUrl: body.avatar_url ?? '' }
 }
 
 export async function pullGithub(): Promise<VaultPayload | null> {
@@ -101,6 +117,14 @@ export async function pushGithub(payload: VaultPayload): Promise<void> {
 
 export async function restoreGithubAuth(): Promise<GithubAuth | null> {
   auth = await restoreGithub()
+  if (auth && !auth.user) {
+    try {
+      auth = { ...auth, user: await fetchGithubUser(auth.token) }
+      await persistGithub(auth)
+    } catch {
+      /* token still usable without profile */
+    }
+  }
   return auth
 }
 
@@ -111,4 +135,8 @@ export async function disconnectGithubAuth(): Promise<void> {
 
 export function gistUrl(): string | null {
   return auth?.htmlUrl ?? null
+}
+
+export function githubUser(): GithubUser | null {
+  return auth?.user ?? null
 }
