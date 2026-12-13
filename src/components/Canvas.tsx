@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { measureFonts } from '../lib/appearance'
+import { bindViewport, MAX_ZOOM, MIN_ZOOM, pinchFactor, zoomAt } from '../lib/camera'
 import { layoutMap } from '../lib/layout'
 import { clearMeasureCache } from '../lib/measure'
 import { subtreeIds } from '../lib/outline'
 import { useStore } from '../store'
 import { MapNodeView } from './MapNodeView'
-
-const MIN_ZOOM = 0.28
-const MAX_ZOOM = 2.4
 
 export function Canvas() {
   const project = useStore((s) => s.active())
@@ -23,6 +21,11 @@ export function Canvas() {
   const dragging = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const spaceDown = useRef(false)
   const skipEnsure = useRef(true)
+
+  const setViewport = (el: HTMLDivElement | null) => {
+    viewportRef.current = el
+    bindViewport(el)
+  }
 
   useEffect(() => {
     setFontsReady(false)
@@ -92,33 +95,69 @@ export function Canvas() {
   useEffect(() => {
     const el = viewportRef.current
     if (!el) return
+    const gesture = { zoom: 1, pan: { x: 0, y: 0 }, active: false }
+
+    const pointIn = (clientX: number, clientY: number) => {
+      const rect = el.getBoundingClientRect()
+      return { x: clientX - rect.left, y: clientY - rect.top }
+    }
+
     const onWheel = (e: WheelEvent) => {
       const { pan: p, zoom: z, setPanZoom: set } = useStore.getState()
+      if (gesture.active) {
+        e.preventDefault()
+        return
+      }
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault()
-        const rect = el.getBoundingClientRect()
-        const cx = e.clientX - rect.left
-        const cy = e.clientY - rect.top
-        const factor = e.deltaY > 0 ? 0.92 : 1.08
-        const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * factor))
-        const wx = (cx - p.x) / z
-        const wy = (cy - p.y) / z
-        set({ x: cx - wx * next, y: cy - wy * next }, next)
+        const origin = pointIn(e.clientX, e.clientY)
+        const next = zoomAt(p, z, z * pinchFactor(e.deltaY, e.deltaMode), origin)
+        set(next.pan, next.zoom)
         return
       }
       e.preventDefault()
       set({ x: p.x - e.deltaX, y: p.y - e.deltaY })
     }
+
+    const onGestureStart = (e: Event) => {
+      e.preventDefault()
+      const { pan, zoom } = useStore.getState()
+      gesture.active = true
+      gesture.zoom = zoom
+      gesture.pan = pan
+    }
+
+    const onGestureChange = (e: Event) => {
+      e.preventDefault()
+      const ge = e as Event & { scale: number; clientX: number; clientY: number }
+      const { setPanZoom: set } = useStore.getState()
+      const next = zoomAt(gesture.pan, gesture.zoom, gesture.zoom * ge.scale, pointIn(ge.clientX, ge.clientY))
+      set(next.pan, next.zoom)
+    }
+
+    const onGestureEnd = (e: Event) => {
+      e.preventDefault()
+      gesture.active = false
+    }
+
     el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+    el.addEventListener('gesturestart', onGestureStart)
+    el.addEventListener('gesturechange', onGestureChange)
+    el.addEventListener('gestureend', onGestureEnd)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('gesturestart', onGestureStart)
+      el.removeEventListener('gesturechange', onGestureChange)
+      el.removeEventListener('gestureend', onGestureEnd)
+    }
+  }, [project?.id])
 
   if (!project || !layout) return null
 
   return (
     <div
-      ref={viewportRef}
-      className="relative h-full w-full overflow-hidden"
+      ref={setViewport}
+      className="relative h-full w-full overflow-hidden [touch-action:none] [overscroll-behavior:none]"
       style={{
         background: `
           radial-gradient(ellipse 80% 60% at 50% 42%, color-mix(in srgb, ${project.color} 16%, transparent), transparent 58%),

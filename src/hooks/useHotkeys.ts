@@ -1,8 +1,27 @@
 import { useEffect } from 'react'
+import { zoomToward, ZOOM_STEP } from '../lib/camera'
 import { isComposingEvent, isMod } from '../lib/isMod'
 import { currentHandle } from '../lib/vault'
 import { flushVault } from '../lib/vaultSync'
 import { useStore } from '../store'
+
+function applyZoom(factor: number): void {
+  const state = useStore.getState()
+  const next = zoomToward(state.pan, state.zoom, factor)
+  state.setPanZoom(next.pan, next.zoom)
+}
+
+function isZoomIn(e: KeyboardEvent): boolean {
+  return e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '=' || e.key === '+'
+}
+
+function isZoomOut(e: KeyboardEvent): boolean {
+  return e.code === 'Minus' || e.code === 'NumpadSubtract' || e.key === '-' || e.key === '_'
+}
+
+function isFit(e: KeyboardEvent): boolean {
+  return e.code === 'Digit0' || e.code === 'Numpad0' || e.key === '0'
+}
 
 export function useHotkeys() {
   useEffect(() => {
@@ -35,12 +54,38 @@ export function useHotkeys() {
         state.setOverlay(state.overlay === 'settings' ? 'none' : 'settings')
         return
       }
+      if (mod && isZoomIn(e)) {
+        e.preventDefault()
+        applyZoom(ZOOM_STEP)
+        return
+      }
+      if (mod && isZoomOut(e)) {
+        e.preventDefault()
+        applyZoom(1 / ZOOM_STEP)
+        return
+      }
+      if (mod && isFit(e)) {
+        e.preventDefault()
+        state.requestFit()
+        return
+      }
 
       if (state.overlay !== 'none') return
       if (state.editingId) return
 
       const target = e.target as HTMLElement | null
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+
+      if (!mod && isZoomIn(e)) {
+        e.preventDefault()
+        applyZoom(ZOOM_STEP)
+        return
+      }
+      if (!mod && isZoomOut(e)) {
+        e.preventDefault()
+        applyZoom(1 / ZOOM_STEP)
+        return
+      }
 
       if (mod && e.key.toLowerCase() === 'n') {
         e.preventDefault()
@@ -55,21 +100,6 @@ export function useHotkeys() {
       if (mod && e.key.toLowerCase() === 'f') {
         e.preventDefault()
         state.setOverlay('search')
-        return
-      }
-      if (mod && (e.key === '0' || e.code === 'Digit0')) {
-        e.preventDefault()
-        state.requestFit()
-        return
-      }
-      if (mod && (e.key === '=' || e.key === '+')) {
-        e.preventDefault()
-        state.setPanZoom(state.pan, state.zoom * 1.12)
-        return
-      }
-      if (mod && e.key === '-') {
-        e.preventDefault()
-        state.setPanZoom(state.pan, state.zoom / 1.12)
         return
       }
       if (mod && e.key === '\\') {
@@ -167,7 +197,7 @@ export function useHotkeys() {
       }
     }
 
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 }

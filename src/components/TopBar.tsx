@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { zoomToward, ZOOM_STEP } from '../lib/camera'
 import { countNodes } from '../lib/outline'
 import { useStore } from '../store'
 import { VaultChip } from './VaultChip'
@@ -34,13 +35,25 @@ export function TopBar() {
       </div>
 
       <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_78%,transparent)] p-1 backdrop-blur-xl">
-        <IconButton label="축소" onClick={() => setPanZoom(pan, zoom / 1.12)}>
+        <IconButton
+          label="축소 ⌘−"
+          onClick={() => {
+            const next = zoomToward(pan, zoom, 1 / ZOOM_STEP)
+            setPanZoom(next.pan, next.zoom)
+          }}
+        >
           −
         </IconButton>
-        <button onClick={requestFit} className="min-w-[52px] rounded-xl px-2 py-1.5 text-[12px] text-[var(--muted)] hover:bg-[var(--elev)]">
+        <button title="화면에 맞추기 ⌘0" onClick={requestFit} className="min-w-[52px] rounded-xl px-2 py-1.5 text-[12px] text-[var(--muted)] hover:bg-[var(--elev)]">
           {Math.round(zoom * 100)}%
         </button>
-        <IconButton label="확대" onClick={() => setPanZoom(pan, zoom * 1.12)}>
+        <IconButton
+          label="확대 ⌘+"
+          onClick={() => {
+            const next = zoomToward(pan, zoom, ZOOM_STEP)
+            setPanZoom(next.pan, next.zoom)
+          }}
+        >
           +
         </IconButton>
         <span className="mx-1 h-4 w-px bg-[var(--line)]" />

@@ -1,5 +1,5 @@
 export type ThemeId = 'ink' | 'paper' | 'midnight' | 'moss' | 'dusk' | 'snow'
-export type FontId = 'lumen' | 'gowun' | 'noto' | 'editorial' | 'geometric' | 'plex'
+export type FontId = 'lumen' | 'gowun' | 'lg' | 'noto' | 'editorial' | 'geometric' | 'plex'
 
 export type ThemeOption = {
   id: ThemeId
@@ -45,6 +45,14 @@ export const FONTS: FontOption[] = [
     rootStack: '"Gowun Batang", "Noto Serif KR", serif',
     nodeStack: '"Gowun Dodum", "Noto Sans KR", sans-serif',
     href: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500&family=Noto+Serif+KR:wght@500;600&display=swap',
+  },
+  {
+    id: 'lg',
+    name: 'LG스마트체',
+    hint: '이 맥에 설치된 LG 본문체',
+    rootStack: '"LG스마트체", "Noto Sans KR", sans-serif',
+    nodeStack: '"LG스마트체", "Noto Sans KR", sans-serif',
+    href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&display=swap',
   },
   {
     id: 'noto',

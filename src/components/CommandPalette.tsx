@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { zoomToward, ZOOM_STEP } from '../lib/camera'
 import { useStore } from '../store'
 import { Modal } from './HelpOverlay'
 
@@ -15,6 +16,16 @@ export function CommandPalette() {
   const items = useMemo(() => {
     const commands = [
       { id: 'new', label: '새 프로젝트', hint: '⌘N', run: () => createProject() },
+      { id: 'zoom-in', label: '확대', hint: '⌘+', run: () => {
+        const s = useStore.getState()
+        const next = zoomToward(s.pan, s.zoom, ZOOM_STEP)
+        s.setPanZoom(next.pan, next.zoom)
+      } },
+      { id: 'zoom-out', label: '축소', hint: '⌘−', run: () => {
+        const s = useStore.getState()
+        const next = zoomToward(s.pan, s.zoom, 1 / ZOOM_STEP)
+        s.setPanZoom(next.pan, next.zoom)
+      } },
       { id: 'fit', label: '화면에 맞추기', hint: '⌘0', run: () => requestFit() },
       { id: 'help', label: '단축키 보기', hint: '?', run: () => setOverlay('help') },
       { id: 'search', label: '노드 검색', hint: '⌘F', run: () => setOverlay('search') },

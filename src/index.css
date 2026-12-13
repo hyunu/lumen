@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "LG스마트체";
+  src: local("LG스마트체 Regular"), local("LG스마트체"), local("LGSmHaR");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LG스마트체";
+  src: local("LG스마트체 SemiBold"), local("LGSmHaSB");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LG스마트체";
+  src: local("LG스마트체 Bold"), local("LGSmHaB");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-sans: "Outfit", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces", "Noto Serif KR", ui-serif, Georgia, serif;
