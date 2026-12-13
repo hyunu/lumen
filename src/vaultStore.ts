@@ -1,0 +1,23 @@
+import { create } from 'zustand'
+
+export type VaultPhase = 'local' | 'needs-permission' | 'connecting' | 'saving' | 'saved' | 'error'
+
+type VaultState = {
+  phase: VaultPhase
+  fileName: string | null
+  githubUrl: string | null
+  lastSavedAt: number | null
+  error: string | null
+  pickerAvailable: boolean
+  set: (patch: Partial<Omit<VaultState, 'set'>>) => void
+}
+
+export const useVault = create<VaultState>((set) => ({
+  phase: 'local',
+  fileName: null,
+  githubUrl: null,
+  lastSavedAt: null,
+  error: null,
+  pickerAvailable: false,
+  set: (patch) => set(patch),
+}))
