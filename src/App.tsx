@@ -12,8 +12,9 @@ import { VaultModal } from './components/VaultModal'
 import { useHotkeys } from './hooks/useHotkeys'
 import { useVaultSync } from './hooks/useVaultSync'
 import { applyAppearance } from './lib/appearance'
+import { useGate } from './gateStore'
 import { useStore } from './store'
-import { isSignedIn, useVault } from './vaultStore'
+import { useVault } from './vaultStore'
 
 export default function App() {
   const theme = useStore((s) => s.theme)
@@ -21,7 +22,7 @@ export default function App() {
   const overlay = useStore((s) => s.overlay)
   const accent = useStore((s) => s.active()?.color ?? '#e2b15a')
   const booted = useVault((s) => s.booted)
-  const signedIn = useVault(isSignedIn)
+  const unlocked = useGate((s) => s.unlocked)
   useHotkeys()
   useVaultSync()
 
@@ -30,7 +31,7 @@ export default function App() {
     document.documentElement.style.setProperty('--accent', accent)
   }, [theme, fontId, accent])
 
-  if (!booted || !signedIn) return <LoginScreen />
+  if (!unlocked || !booted) return <LoginScreen />
 
   return (
     <div className="flex h-full">

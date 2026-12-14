@@ -27,7 +27,3 @@ export const useVault = create<VaultState>((set) => ({
   pickerAvailable: false,
   set: (patch) => set(patch),
 }))
-
-export function isSignedIn(state: Pick<VaultState, 'githubLogin' | 'githubUrl'>): boolean {
-  return Boolean(state.githubLogin || state.githubUrl)
-}

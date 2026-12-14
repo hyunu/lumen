@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
+          VITE_APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           VITE_GITHUB_CLIENT_ID: ${{ vars.VITE_GITHUB_CLIENT_ID }}
           VITE_OAUTH_PROXY: ${{ vars.VITE_OAUTH_PROXY }}
       - uses: actions/upload-pages-artifact@v3
