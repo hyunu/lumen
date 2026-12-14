@@ -16,10 +16,7 @@ export function GithubLoginPanel() {
   if (device) {
     return (
       <div>
-        <p className="text-[13px] leading-relaxed text-[var(--muted)]">
-          GitHub에서 아래 코드를 입력하면 로그인됩니다. 코드는 클립보드에 복사해 두었습니다.
-        </p>
-        <div className="mt-3 font-serif text-[28px] tracking-[0.18em] text-[var(--text)]">{device.userCode}</div>
+        <div className="font-serif text-[28px] tracking-[0.18em] text-[var(--text)]">{device.userCode}</div>
         <div className="mt-3 flex flex-wrap gap-2">
           <a
             href={device.verificationUri}
@@ -45,9 +42,6 @@ export function GithubLoginPanel() {
 
   return (
     <div>
-      <p className="text-[13px] leading-relaxed text-[var(--muted)]">
-        GitHub 계정으로 로그인한 뒤에만 지도를 엽니다. 내용은 비공개 Gist에 저장됩니다.
-      </p>
       {oauth && (
         <button
           onClick={() => {
@@ -66,19 +60,21 @@ export function GithubLoginPanel() {
                 if (isAbort(err)) setDevice(null)
               })
           }}
-          className="mt-4 w-full rounded-xl bg-[var(--accent)] px-3 py-2.5 text-[13px] text-[#1c1916]"
+          className="w-full rounded-xl bg-[var(--accent)] px-3 py-2.5 text-[13px] text-[#1c1916]"
         >
           GitHub으로 로그인
         </button>
       )}
-      <button
-        onClick={() => setTokenOpen((open) => !open)}
-        className={`mt-3 block text-[12px] hover:text-[var(--muted)] ${oauth ? 'text-[var(--faint)]' : 'text-[var(--text)]'}`}
-      >
-        {oauth ? (tokenOpen ? '토큰 입력 숨기기' : '토큰으로 연결') : '개인 토큰으로 로그인'}
-      </button>
+      {oauth && (
+        <button
+          onClick={() => setTokenOpen((open) => !open)}
+          className="mt-3 block text-[12px] text-[var(--faint)] hover:text-[var(--muted)]"
+        >
+          {tokenOpen ? '토큰 숨기기' : '토큰으로'}
+        </button>
+      )}
       {tokenOpen && (
-        <div className="mt-3">
+        <div className={oauth ? 'mt-3' : undefined}>
           <a href={TOKEN_URL} target="_blank" rel="noreferrer" className="inline-block text-[12px] text-[var(--accent)] hover:underline">
             GitHub에서 토큰 만들기
           </a>

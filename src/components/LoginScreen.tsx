@@ -25,18 +25,12 @@ export function LoginScreen() {
         </div>
 
         {!booted ? (
-          <p className="text-[14px] text-[var(--muted)]">저장소를 확인하는 중…</p>
+          <p className="text-[14px] text-[var(--muted)]">확인하는 중…</p>
         ) : (
-          <>
-            <h1 className="font-serif text-[32px] tracking-tight">먼저 로그인하세요</h1>
-            <p className="mt-3 text-[14px] leading-relaxed text-[var(--muted)]">
-              로그인하기 전에는 지도를 열지 않습니다. GitHub 계정으로 들어와야 프로젝트와 노드가 보입니다.
-            </p>
-            <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--elev)] p-4">
-              <GithubLoginPanel />
-              {error && <div className="mt-3 text-[13px] text-[#e08a6a]">{error}</div>}
-            </div>
-          </>
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--elev)] p-4">
+            <GithubLoginPanel />
+            {error && <div className="mt-3 text-[13px] text-[#e08a6a]">{error}</div>}
+          </div>
         )}
       </div>
       <div className="grain" />
