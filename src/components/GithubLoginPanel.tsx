@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { canOAuthLogin, type DeviceSession } from '../lib/githubOAuth'
 import { beginGithubLogin, completeGithubLogin, connectGithubVault, isAbort } from '../lib/vaultSync'
 
-const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=Lumen%20mindmap'
+const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=Lumen'
 
 export function GithubLoginPanel() {
   const abortRef = useRef<AbortController | null>(null)
