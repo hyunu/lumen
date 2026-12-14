@@ -24,6 +24,7 @@ import {
   writeVault,
   type VaultPayload,
 } from './vault'
+import { seedProjects } from './seed'
 import { useStore } from '../store'
 import { useVault } from '../vaultStore'
 
@@ -173,7 +174,7 @@ export async function connectGithubVault(token: string): Promise<void> {
     await connectGithub(token, payload)
     const remote = await pullGithub()
     ready = false
-    if (remote && remote.savedAt > latestUpdate(payload.projects)) applyPayload(remote)
+    if (remote) applyPayload(remote)
     ready = true
     await persistAll()
   } catch (err) {
@@ -249,6 +250,17 @@ export async function disconnectVault(): Promise<void> {
 export async function disconnectGithubVault(): Promise<void> {
   if (timer) window.clearTimeout(timer)
   await disconnectGithubAuth()
+  const seeded = seedProjects()
+  useStore.setState({
+    projects: seeded,
+    activeProjectId: seeded[0].id,
+    selectedId: seeded[0].rootId,
+    editingId: null,
+    overlay: 'none',
+    past: [],
+    future: [],
+    fitNonce: useStore.getState().fitNonce + 1,
+  })
   refreshStatus(hasRemote() ? 'saved' : 'local')
 }
 
@@ -262,6 +274,7 @@ export async function bootVault(): Promise<void> {
   if (!file && !github) {
     ready = true
     refreshStatus('local')
+    useVault.getState().set({ booted: true })
     return
   }
 
@@ -276,6 +289,7 @@ export async function bootVault(): Promise<void> {
         githubUrl: gistUrl(),
         githubLogin: user?.login ?? null,
         githubAvatar: user?.avatarUrl ?? null,
+        booted: true,
       })
       return
     }
@@ -312,5 +326,7 @@ export async function bootVault(): Promise<void> {
     refreshStatus('error', {
       error: err instanceof Error ? err.message : '저장소를 읽지 못했습니다',
     })
+  } finally {
+    useVault.getState().set({ booted: true })
   }
 }

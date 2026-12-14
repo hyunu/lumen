@@ -4,6 +4,7 @@ import { isComposingEvent, isMod } from '../lib/isMod'
 import { currentHandle } from '../lib/vault'
 import { flushVault } from '../lib/vaultSync'
 import { useStore } from '../store'
+import { isSignedIn, useVault } from '../vaultStore'
 
 function applyZoom(factor: number): void {
   const state = useStore.getState()
@@ -28,6 +29,7 @@ export function useHotkeys() {
     const onKey = (e: KeyboardEvent) => {
       const state = useStore.getState()
       if (isComposingEvent(e)) return
+      if (!isSignedIn(useVault.getState())) return
 
       if (e.key === 'Escape') {
         if (state.overlay !== 'none') {

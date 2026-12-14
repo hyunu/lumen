@@ -3,6 +3,7 @@ import { create } from 'zustand'
 export type VaultPhase = 'local' | 'needs-permission' | 'connecting' | 'saving' | 'saved' | 'error'
 
 type VaultState = {
+  booted: boolean
   phase: VaultPhase
   fileName: string | null
   githubUrl: string | null
@@ -15,6 +16,7 @@ type VaultState = {
 }
 
 export const useVault = create<VaultState>((set) => ({
+  booted: false,
   phase: 'local',
   fileName: null,
   githubUrl: null,
@@ -25,3 +27,7 @@ export const useVault = create<VaultState>((set) => ({
   pickerAvailable: false,
   set: (patch) => set(patch),
 }))
+
+export function isSignedIn(state: Pick<VaultState, 'githubLogin' | 'githubUrl'>): boolean {
+  return Boolean(state.githubLogin || state.githubUrl)
+}
