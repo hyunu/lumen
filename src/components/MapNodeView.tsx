@@ -38,7 +38,7 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
   return (
     <div
       data-node={node.id}
-      className="absolute pointer-events-auto"
+      className="group absolute pointer-events-auto"
       style={{
         transform: `translate(${box.x}px, ${box.y}px)`,
         width: box.width,
@@ -129,7 +129,7 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
             e.stopPropagation()
             addChild(isRoot ? side : undefined)
           }}
-          className="absolute top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--bg)] text-[13px] text-[var(--muted)] hover:text-[var(--text)]"
+          className="absolute top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--bg)] text-[13px] text-[var(--muted)] hover:text-[var(--text)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
           style={side === 'right' ? { right: -30 } : { left: -30 }}
         >
           +
@@ -145,7 +145,7 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
             e.stopPropagation()
             openDetail(node.id)
           }}
-          className="absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full border border-[var(--line-strong)] text-[var(--muted)] ring-1 ring-[var(--line)] hover:text-[var(--text)]"
+          className="absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full border border-[var(--line-strong)] text-[var(--muted)] ring-1 ring-[var(--line)] hover:text-[var(--text)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
           style={{ background: box.color, color: '#1c1916' }}
         >
           <ExpandIcon />
@@ -161,7 +161,7 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
             e.stopPropagation()
             openDetail(node.id)
           }}
-          className="absolute -right-2 -bottom-2 flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] leading-4 text-[var(--muted)] shadow-sm hover:text-[var(--text)]"
+          className="absolute -right-2 -bottom-2 flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] leading-4 text-[var(--muted)] shadow-sm hover:text-[var(--text)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
         >
           <PaperclipIcon />
           {node.attachments?.length ? node.attachments.length : ''}
@@ -176,7 +176,7 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
             e.stopPropagation()
             toggleCollapse()
           }}
-          className="absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-[var(--bg)] text-[10px] text-[var(--muted)] ring-1 ring-[var(--line)]"
+          className="absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-[var(--bg)] text-[10px] text-[var(--muted)] ring-1 ring-[var(--line)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
         >
           {node.collapsed ? '+' : '–'}
         </button>
