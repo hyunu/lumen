@@ -182,7 +182,7 @@ export function NodeDetailPanel() {
       }}
     >
       <div
-        className="animate-sheet-in relative flex h-[min(90vh,860px)] max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-[26px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_94%,transparent)] shadow-[var(--shadow)] backdrop-blur-xl sm:rounded-[30px]"
+        className="animate-sheet-in relative flex max-h-[92vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-[26px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_94%,transparent)] shadow-[var(--shadow)] backdrop-blur-xl sm:rounded-[30px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 헤더 */}
@@ -232,7 +232,7 @@ export function NodeDetailPanel() {
         </header>
 
         {/* 본문 */}
-        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_310px] md:overflow-hidden">
+        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_310px] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
           {/* 메모 영역 */}
           <section className="flex min-h-0 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-3 sm:px-8">
@@ -256,10 +256,10 @@ export function NodeDetailPanel() {
               </span>
             </div>
 
-            <div className="min-h-0 flex-1 px-5 pb-6 sm:px-8 md:overflow-y-auto scrollbar-thin">
+            <div className="px-5 pb-6 sm:px-8">
               <div className={`grid gap-4 ${mode === 'split' ? 'lg:grid-cols-2' : ''}`}>
                 {mode !== 'preview' && (
-                  <div className="flex min-h-[320px] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)] transition focus-within:border-[var(--line-strong)] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_10%,transparent)]">
+                  <div className="flex h-[clamp(260px,46vh,520px)] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)] transition focus-within:border-[var(--line-strong)] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_10%,transparent)]">
                     <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] px-4 py-2.5">
                       <span className="text-[10px] tracking-[0.18em] text-[var(--faint)] uppercase">Write</span>
                       <span className="text-[10px] text-[var(--faint)]">Markdown</span>
@@ -269,17 +269,17 @@ export function NodeDetailPanel() {
                       onChange={(e) => setDraft(e.currentTarget.value)}
                       placeholder={'상세 메모를 Markdown으로 작성하세요.\n\n# 제목\n\n- 목록\n- **굵게**\n\n```\n코드 블록\n```'}
                       autoFocus={mode === 'edit'}
-                      className="min-h-[280px] flex-1 resize-none bg-transparent p-4 font-mono text-[13px] leading-7 outline-none placeholder:text-[var(--faint)]"
+                      className="min-h-0 flex-1 resize-none overflow-y-auto bg-transparent p-4 font-mono text-[13px] leading-7 outline-none placeholder:text-[var(--faint)] scrollbar-thin"
                     />
                   </div>
                 )}
                 {mode !== 'edit' && (
-                  <div className="flex min-h-[320px] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)]">
+                  <div className="flex h-[clamp(260px,46vh,520px)] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)]">
                     <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] px-4 py-2.5">
                       <span className="text-[10px] tracking-[0.18em] text-[var(--faint)] uppercase">Preview</span>
                       <span className="text-[10px] text-[var(--faint)]">GFM</span>
                     </div>
-                    <div className="min-h-0 flex-1 p-5">
+                    <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-thin">
                       <MarkdownView text={draft} />
                     </div>
                   </div>
@@ -289,7 +289,7 @@ export function NodeDetailPanel() {
           </section>
 
           {/* 첨부 레일 */}
-          <aside className="flex min-h-0 flex-col border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_70%,transparent)] md:border-t-0 md:border-l">
+          <aside className="flex min-h-0 flex-col border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_70%,transparent)] md:overflow-hidden md:border-t-0 md:border-l">
             <div className="shrink-0 px-4 pt-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
