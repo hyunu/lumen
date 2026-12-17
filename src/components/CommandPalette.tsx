@@ -10,6 +10,7 @@ export function CommandPalette() {
   const selectProject = useStore((s) => s.selectProject)
   const requestFit = useStore((s) => s.requestFit)
   const toggleSidebar = useStore((s) => s.toggleSidebar)
+  const openDetail = useStore((s) => s.openDetail)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
 
@@ -31,6 +32,7 @@ export function CommandPalette() {
       { id: 'search', label: '노드 검색', hint: '⌘F', run: () => setOverlay('search') },
       { id: 'settings', label: '설정 · 테마와 글꼴', hint: '⌘,', run: () => setOverlay('settings') },
       { id: 'sidebar', label: '사이드바 접기/펼치기', hint: '⌘\\', run: () => toggleSidebar() },
+      { id: 'detail', label: '선택 노드 상세 열기', hint: '⌘Enter', run: () => openDetail() },
       { id: 'vault', label: '저장소', hint: '⌘S', run: () => setOverlay('vault') },
       ...projects.map((p) => ({
         id: `p-${p.id}`,
@@ -41,7 +43,7 @@ export function CommandPalette() {
     ]
     const q = query.trim().toLowerCase()
     return q ? commands.filter((c) => c.label.toLowerCase().includes(q)) : commands
-  }, [projects, query, createProject, requestFit, setOverlay, toggleSidebar, selectProject])
+  }, [projects, query, createProject, requestFit, setOverlay, toggleSidebar, selectProject, openDetail])
 
   const run = (i: number) => {
     const item = items[i]

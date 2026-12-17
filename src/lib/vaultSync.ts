@@ -10,11 +10,13 @@ import {
 } from './github'
 import { startDeviceLogin, waitForDeviceLogin, type DeviceSession } from './githubOAuth'
 import {
+  cacheInlineAttachments,
   canPickFile,
   createVaultFile,
   currentHandle,
   downloadVault,
   ensurePermission,
+  hydrateProjectsFromCache,
   latestUpdate,
   openVaultFile,
   parseVault,
@@ -50,6 +52,8 @@ function payloadFromStore(): VaultPayload {
 
 function applyPayload(data: VaultPayload) {
   const active = data.projects.find((p) => p.id === data.activeProjectId) ?? data.projects[0]
+  // 파일/Gist에서 읽은 인라인 dataUrl(구버전 포함)을 로컬 캐시에 백필한다.
+  cacheInlineAttachments(data.projects)
   useStore.setState({
     projects: data.projects,
     activeProjectId: active.id,
@@ -264,10 +268,20 @@ export async function disconnectGithubVault(): Promise<void> {
   refreshStatus(hasRemote() ? 'saved' : 'local')
 }
 
+async function hydrateLocalAttachments(): Promise<void> {
+  const current = useStore.getState().projects
+  const hydrated = await hydrateProjectsFromCache(current).catch(() => current)
+  if (hydrated !== useStore.getState().projects) {
+    useStore.setState({ projects: hydrated })
+  }
+}
+
 export async function bootVault(): Promise<void> {
   if (started) return
   started = true
   useVault.getState().set({ pickerAvailable: canPickFile() })
+  // localStorage 에는 첨부 메타데이터만 있으므로 IndexedDB 캐시에서 본문을 복원한다.
+  await hydrateLocalAttachments()
   const file = await restoreHandle()
   const github = await restoreGithubAuth()
 

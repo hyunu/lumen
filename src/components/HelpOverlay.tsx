@@ -10,6 +10,8 @@ const GROUPS = [
       ['Shift + Enter', '위에 형제'],
       ['Shift + Tab', '루트에서 왼쪽 가지'],
       ['F2 / 더블클릭', '편집'],
+      ['⌘ Enter', '노드 상세 열기'],
+      ['Esc', '상세 닫기'],
       ['Backspace', '삭제'],
     ],
   },

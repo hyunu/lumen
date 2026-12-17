@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useStore } from '../store'
 import type { LayoutBox, MapNode, Side } from '../types'
+import { hasNodeDetail } from '../types'
 
 type Props = {
   node: MapNode
@@ -20,6 +21,7 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
   const addChild = useStore((s) => s.addChild)
   const addSibling = useStore((s) => s.addSibling)
   const toggleCollapse = useStore((s) => s.toggleCollapse)
+  const openDetail = useStore((s) => s.openDetail)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -134,6 +136,38 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
         </button>
       ))}
 
+      {selected && !editing && (
+        <button
+          title="상세 열기 (⌘Enter)"
+          aria-label="상세 열기"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            openDetail(node.id)
+          }}
+          className="absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full border border-[var(--line-strong)] text-[var(--muted)] ring-1 ring-[var(--line)] hover:text-[var(--text)]"
+          style={{ background: box.color, color: '#1c1916' }}
+        >
+          <ExpandIcon />
+        </button>
+      )}
+
+      {!editing && hasNodeDetail(node) && (
+        <button
+          title={`상세 내용 있음${node.attachments?.length ? ` · 첨부 ${node.attachments.length}` : ''} — 클릭해 열기`}
+          aria-label="상세 내용 열기"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            openDetail(node.id)
+          }}
+          className="absolute -right-2 -bottom-2 flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] leading-4 text-[var(--muted)] shadow-sm hover:text-[var(--text)]"
+        >
+          <PaperclipIcon />
+          {node.attachments?.length ? node.attachments.length : ''}
+        </button>
+      )}
+
       {selected && !editing && childCount > 0 && (
         <button
           title="접기/펼치기"
@@ -148,5 +182,30 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
         </button>
       )}
     </div>
+  )
+}
+
+function ExpandIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </svg>
+  )
+}
+
+function PaperclipIcon() {
+  return (
+    <svg
+      width="10"
+      height="10"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+    </svg>
   )
 }

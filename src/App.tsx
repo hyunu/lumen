@@ -4,6 +4,7 @@ import { CommandPalette } from './components/CommandPalette'
 import { HelpOverlay } from './components/HelpOverlay'
 import { HintBar } from './components/HintBar'
 import { LoginScreen } from './components/LoginScreen'
+import { NodeDetailPanel } from './components/NodeDetailPanel'
 import { SearchModal } from './components/SearchModal'
 import { SettingsModal } from './components/SettingsModal'
 import { Sidebar } from './components/Sidebar'
@@ -20,6 +21,7 @@ export default function App() {
   const theme = useStore((s) => s.theme)
   const fontId = useStore((s) => s.fontId)
   const overlay = useStore((s) => s.overlay)
+  const detailNodeId = useStore((s) => s.detailNodeId)
   const accent = useStore((s) => s.active()?.color ?? '#e2b15a')
   const booted = useVault((s) => s.booted)
   const unlocked = useGate((s) => s.unlocked)
@@ -45,6 +47,7 @@ export default function App() {
         {overlay === 'search' && <SearchModal />}
         {overlay === 'vault' && <VaultModal />}
         {overlay === 'settings' && <SettingsModal />}
+        {detailNodeId && <NodeDetailPanel key={detailNodeId} />}
       </main>
       <div className="grain" />
     </div>

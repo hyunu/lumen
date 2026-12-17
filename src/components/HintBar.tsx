@@ -12,8 +12,8 @@ export function HintBar() {
         { keys: ['Tab'], label: '자식' },
         { keys: ['Enter'], label: '형제' },
         { keys: ['F2'], label: '편집' },
+        { keys: ['⌘⏎'], label: '상세' },
         { keys: ['⌫'], label: '삭제' },
-        { keys: ['?'], label: '단축키' },
       ]
 
   return (

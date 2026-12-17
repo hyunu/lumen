@@ -1,3 +1,4 @@
+import { copyAttachments } from './nodeDetail'
 import type { MapNode } from '../types'
 
 export function subtreeIds(nodes: Record<string, MapNode>, id: string): string[] {
@@ -18,6 +19,7 @@ export function cloneSubtree(
     if (!node || !nextId) return
     result[nextId] = {
       ...node,
+      attachments: copyAttachments(node.attachments),
       id: nextId,
       parentId: node.parentId ? (newIds.get(node.parentId) ?? node.parentId) : null,
       children: node.children.map((c) => {

@@ -32,6 +32,13 @@ export function useHotkeys() {
       if (!useGate.getState().unlocked) return
 
       if (e.key === 'Escape') {
+        if (state.detailNodeId) {
+          // 제목 입력 중 Esc는 패널을 닫지 않고 blur로 확정한다
+          if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return
+          state.closeDetail()
+          e.preventDefault()
+          return
+        }
         if (state.overlay !== 'none') {
           state.setOverlay('none')
           e.preventDefault()
@@ -73,6 +80,7 @@ export function useHotkeys() {
       }
 
       if (state.overlay !== 'none') return
+      if (state.detailNodeId) return
       if (state.editingId) return
 
       const target = e.target as HTMLElement | null
@@ -89,6 +97,11 @@ export function useHotkeys() {
         return
       }
 
+      if (mod && e.key === 'Enter') {
+        e.preventDefault()
+        state.openDetail()
+        return
+      }
       if (mod && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         state.createProject()

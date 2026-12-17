@@ -5,6 +5,7 @@ type Draft = {
   text: string
   side?: Side
   children?: Draft[]
+  detail?: string
 }
 
 function build(draft: Draft, parentId: string | null, inherited: Side): { rootId: string; nodes: Record<string, MapNode> } {
@@ -18,6 +19,7 @@ function build(draft: Draft, parentId: string | null, inherited: Side): { rootId
     children: childBuilds.map((c) => c.rootId),
     collapsed: false,
     side,
+    detail: draft.detail,
   }
   const nodes: Record<string, MapNode> = { [id]: node }
   for (const c of childBuilds) Object.assign(nodes, c.nodes)
@@ -67,6 +69,21 @@ export function seedProjects(): Project[] {
           children: [
             {
               text: '빠른 전개',
+              detail: [
+                '# 빠른 전개',
+                '',
+                '노드를 선택하고 **⌘ Enter**를 누르면 상세 페이지가 열립니다.',
+                '',
+                '- Markdown으로 메모를 쓰고 오른쪽에서 바로 렌더링 확인',
+                '- 파일을 끌어다 놓으면 이 노드에 첨부됨',
+                '',
+                '> 상세 버튼(모서리 배지)은 내용이 있을 때 노드에도 표시됩니다.',
+                '',
+                '```',
+                'Tab  자식 노드',
+                'Enter 형제 노드',
+                '```',
+              ].join('\n'),
               children: [{ text: 'Tab 자식' }, { text: 'Enter 형제' }, { text: '화살표로 이동' }],
             },
             {

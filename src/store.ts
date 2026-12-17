@@ -5,7 +5,8 @@ import { uid } from './lib/id'
 import { cloneSubtree, subtreeIds, toOutline } from './lib/outline'
 import { emptyProject, seedProjects } from './lib/seed'
 import { normalizeFont, normalizeTheme, type FontId, type ThemeId } from './lib/appearance'
-import type { MapNode, Project, Side, Snapshot } from './types'
+import { normalizeProjects, stripAttachmentData } from './lib/nodeDetail'
+import type { MapNode, NodeAttachment, Project, Side, Snapshot } from './types'
 
 type Overlay = 'none' | 'help' | 'command' | 'search' | 'vault' | 'settings'
 
@@ -22,6 +23,7 @@ type State = {
   fontId: FontId
   sidebarCollapsed: boolean
   overlay: Overlay
+  detailNodeId: string | null
   past: Snapshot[]
   future: Snapshot[]
   fitNonce: number
@@ -58,6 +60,12 @@ type Actions = {
   undo: () => void
   redo: () => void
   copyOutline: () => Promise<void>
+  openDetail: (id?: string) => void
+  closeDetail: () => void
+  renameNode: (id: string, text: string) => void
+  setNodeDetail: (id: string, detail: string) => void
+  addAttachments: (id: string, attachments: NodeAttachment[]) => void
+  removeAttachment: (id: string, attachmentId: string) => void
 }
 
 const MAX_HISTORY = 80
@@ -65,7 +73,11 @@ const MAX_HISTORY = 80
 function cloneNodes(nodes: Record<string, MapNode>): Record<string, MapNode> {
   const next: Record<string, MapNode> = {}
   for (const [id, node] of Object.entries(nodes)) {
-    next[id] = { ...node, children: [...node.children] }
+    next[id] = {
+      ...node,
+      children: [...node.children],
+      attachments: node.attachments?.map((a) => ({ ...a })),
+    }
   }
   return next
 }
@@ -96,6 +108,20 @@ export const useStore = create<State & Actions>()(
           past: [...s.past.slice(-MAX_HISTORY + 1), snap],
           future: [],
         }))
+      }
+
+      const patchNode = (id: string, recipe: (node: MapNode) => MapNode) => {
+        const { projects, activeProjectId } = get()
+        const project = projects.find((p) => p.id === activeProjectId)
+        const node = project?.nodes[id]
+        if (!project || !node) return
+        pushHistory()
+        const nextNode = recipe(node)
+        const nodes = { ...project.nodes, [id]: nextNode }
+        const name = id === project.rootId ? nextNode.text || project.name : project.name
+        set({
+          projects: projects.map((p) => (p.id === project.id ? touch({ ...p, nodes, name }) : p)),
+        })
       }
 
       const mutate = (recipe: (project: Project, selectedId: string) => Partial<Pick<Project, 'nodes' | 'rootId' | 'name'>> & { selectedId?: string; editingId?: string | null; created?: boolean }) => {
@@ -136,6 +162,7 @@ export const useStore = create<State & Actions>()(
         fontId: 'lumen',
         sidebarCollapsed: false,
         overlay: 'none',
+        detailNodeId: null,
         past: [],
         future: [],
         fitNonce: 1,
@@ -162,6 +189,7 @@ export const useStore = create<State & Actions>()(
             selectedId: project.rootId,
             editingId: null,
             overlay: 'none',
+            detailNodeId: null,
             past: [],
             future: [],
             fitNonce: get().fitNonce + 1,
@@ -210,6 +238,7 @@ export const useStore = create<State & Actions>()(
             activeProjectId: fallback.id,
             selectedId: fallback.rootId,
             editingId: null,
+            detailNodeId: null,
             past: [],
             future: [],
             fitNonce: get().fitNonce + 1,
@@ -585,12 +614,52 @@ export const useStore = create<State & Actions>()(
           const text = toOutline(project.nodes, id)
           await navigator.clipboard.writeText(text)
         },
+
+        openDetail: (id) => {
+          const project = get().active()
+          const target = id ?? get().selectedId
+          if (!project || !target || !project.nodes[target]) return
+          set({ detailNodeId: target, selectedId: target, editingId: null })
+        },
+
+        closeDetail: () => set({ detailNodeId: null }),
+
+        renameNode: (id, text) => {
+          const trimmed = text.replace(/\s+/g, ' ').trim()
+          if (!trimmed) return
+          const project = get().active()
+          if (!project?.nodes[id] || project.nodes[id].text === trimmed) return
+          patchNode(id, (node) => ({ ...node, text: trimmed }))
+        },
+
+        setNodeDetail: (id, detail) => {
+          const project = get().active()
+          if (!project?.nodes[id]) return
+          if ((project.nodes[id].detail ?? '') === detail) return
+          patchNode(id, (node) => ({ ...node, detail: detail || undefined }))
+        },
+
+        addAttachments: (id, attachments) => {
+          if (!attachments.length) return
+          patchNode(id, (node) => ({
+            ...node,
+            attachments: [...(node.attachments ?? []), ...attachments],
+          }))
+        },
+
+        removeAttachment: (id, attachmentId) => {
+          patchNode(id, (node) => {
+            const next = (node.attachments ?? []).filter((a) => a.id !== attachmentId)
+            return { ...node, attachments: next.length ? next : undefined }
+          })
+        },
       }
     },
     {
       name: 'lumen-mindmap',
       partialize: (s) => ({
-        projects: s.projects,
+        // localStorage 에는 첨부 본문(base64)을 저장하지 않는다 — IndexedDB 캐시/GitHub 별도 파일 사용
+        projects: stripAttachmentData(s.projects),
         activeProjectId: s.activeProjectId,
         theme: s.theme,
         fontId: s.fontId,
@@ -598,6 +667,7 @@ export const useStore = create<State & Actions>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return
+        state.projects = normalizeProjects(state.projects ?? [])
         if (!state.projects.length) {
           const seeded = seedProjects()
           state.projects = seeded
