@@ -33,6 +33,8 @@ export function useHotkeys() {
 
       if (e.key === 'Escape') {
         if (state.detailNodeId) {
+          // 첨부 미리보기가 열려 있으면 미리보기만 닫도록 패널 핸들러에 맡긴다.
+          if (document.querySelector('[data-attachment-preview]')) return
           // 제목 입력 중 Esc는 패널을 닫지 않고 blur로 확정한다
           if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return
           state.closeDetail()

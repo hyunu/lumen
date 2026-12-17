@@ -12,13 +12,22 @@ import {
 import { cacheAttachment } from '../lib/vault'
 import { useStore } from '../store'
 import type { NodeAttachment } from '../types'
-import { hasNodeDetail } from '../types'
 
 type ViewMode = 'edit' | 'preview' | 'split'
 
+const MODES: [ViewMode, string][] = [
+  ['edit', '편집'],
+  ['split', '분할'],
+  ['preview', '미리보기'],
+]
+
 export function MarkdownView({ text }: { text: string }) {
   if (!text.trim()) {
-    return <p className="text-sm text-[var(--faint)]">아직 내용이 없습니다. 편집 탭에서 Markdown으로 작성해 보세요.</p>
+    return (
+      <p className="text-[13px] leading-6 text-[var(--faint)]">
+        아직 내용이 없습니다. 편집 탭에서 Markdown으로 작성해 보세요.
+      </p>
+    )
   }
   return (
     <div className="md-body">
@@ -85,6 +94,19 @@ export function NodeDetailPanel() {
     return () => window.clearTimeout(t)
   }, [draft, node, setNodeDetail])
 
+  // 첨부 미리보기가 열려 있으면 Esc는 미리보기만 닫는다.
+  useEffect(() => {
+    if (!previewId) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setPreviewId(null)
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [previewId])
+
   const breadcrumb = useMemo(() => {
     if (!project || !node) return []
     const chain: string[] = []
@@ -101,6 +123,7 @@ export function NodeDetailPanel() {
   const attachments = node.attachments ?? []
   const previewAtt = previewId ? attachments.find((a) => a.id === previewId) : undefined
   const dirty = draft !== (node.detail ?? '')
+  const hasContent = Boolean(draft.trim() || attachments.length)
 
   async function handleFiles(files: FileList | File[]) {
     setError(null)
@@ -143,7 +166,7 @@ export function NodeDetailPanel() {
 
   return (
     <div
-      className="absolute inset-0 z-30 grid place-items-center bg-black/40 p-4 backdrop-blur-sm sm:p-6"
+      className="absolute inset-0 z-30 grid place-items-center bg-black/45 p-3 backdrop-blur-md sm:p-6"
       onClick={closeDetail}
       onDragOver={(e) => {
         e.preventDefault()
@@ -159,21 +182,41 @@ export function NodeDetailPanel() {
       }}
     >
       <div
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-[24px] border border-[var(--line)] shadow-[var(--shadow)]"
-        style={{ background: 'color-mix(in srgb, var(--bg) 96%, transparent)' }}
+        className="animate-sheet-in relative flex h-[min(90vh,860px)] max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-[26px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_94%,transparent)] shadow-[var(--shadow)] backdrop-blur-xl sm:rounded-[30px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 헤더 */}
-        <div className="border-b border-[var(--line)] px-6 pt-5 pb-4">
-          <div className="mb-1 flex items-center justify-between gap-3">
-            <div className="truncate text-[11px] tracking-[0.08em] text-[var(--faint)]">{breadcrumb.join(' › ')}</div>
-            <button
-              onClick={closeDetail}
-              title="닫기 (Esc)"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--elev)] hover:text-[var(--text)]"
-            >
-              ✕
-            </button>
+        <header className="shrink-0 border-b border-[var(--line)] px-5 pt-5 pb-4 sm:px-8 sm:pt-6 sm:pb-5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: project?.color ?? 'var(--accent)' }} />
+              <span className="shrink-0 text-[10px] tracking-[0.2em] text-[var(--faint)] uppercase">Node detail</span>
+              <span className="h-3 w-px shrink-0 bg-[var(--line-strong)]" />
+              <div className="truncate text-[11.5px] tracking-[0.02em] text-[var(--muted)]">
+                {breadcrumb.map((part, i) => (
+                  <span key={`${part}-${i}`}>
+                    {i > 0 && <span className="mx-1.5 text-[var(--faint)]">›</span>}
+                    {part}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--elev)] px-2.5 py-1 text-[10.5px] text-[var(--muted)]">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${dirty ? 'animate-pulse bg-[var(--accent)]' : 'bg-[var(--line-strong)]'}`}
+                />
+                {dirty ? '저장 중…' : hasContent ? '저장됨' : '새 메모'}
+              </span>
+              <button
+                onClick={closeDetail}
+                title="닫기 (Esc)"
+                aria-label="닫기"
+                className="grid h-8 w-8 place-items-center rounded-full border border-transparent text-[var(--muted)] transition hover:border-[var(--line)] hover:bg-[var(--elev)] hover:text-[var(--text)]"
+              >
+                <CloseIcon />
+              </button>
+            </div>
           </div>
           <input
             defaultValue={node.text}
@@ -184,177 +227,329 @@ export function NodeDetailPanel() {
               if (e.key === 'Escape') e.currentTarget.blur()
             }}
             placeholder="노드 제목"
-            className="w-full bg-transparent font-serif text-[26px] tracking-tight outline-none placeholder:text-[var(--faint)]"
+            className="mt-3 w-full bg-transparent pr-4 font-serif text-[26px] leading-tight font-medium tracking-tight outline-none placeholder:text-[var(--faint)] sm:text-[32px]"
           />
-          <div className="mt-1 text-[11px] text-[var(--faint)]">
-            {dirty ? '작성 중… 자동 저장됨' : hasNodeDetail({ ...node, detail: draft }) ? '저장됨' : '메모·첨부 없음'}
-            {' · Esc로 닫기'}
-          </div>
-        </div>
+        </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-          {/* 보기 모드 */}
-          <div className="flex items-center justify-between gap-3 px-6 pt-4">
-            <div className="flex rounded-full border border-[var(--line)] p-0.5">
-              {(
-                [
-                  ['edit', '편집'],
-                  ['split', '분할'],
-                  ['preview', '미리보기'],
-                ] as [ViewMode, string][]
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  onClick={() => setMode(m)}
-                  className={`rounded-full px-3 py-1 text-[12px] ${mode === m ? 'bg-[var(--elev-strong)] text-[var(--text)]' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className="hidden text-[11px] text-[var(--faint)] sm:block">Markdown · GFM 지원</span>
-          </div>
-
-          <div className={`grid gap-4 px-6 py-4 ${mode === 'split' ? 'md:grid-cols-2' : ''}`}>
-            {mode !== 'preview' && (
-              <textarea
-                value={draft}
-                onChange={(e) => setDraft(e.currentTarget.value)}
-                placeholder={'상세 메모를 Markdown으로 작성하세요.\n\n# 제목\n\n- 목록\n- **굵게**\n\n```\n코드 블록\n```'}
-                autoFocus={mode === 'edit'}
-                className="min-h-[320px] w-full resize-y rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-4 font-mono text-[13px] leading-6 outline-none placeholder:text-[var(--faint)] focus:border-[var(--line-strong)]"
-              />
-            )}
-            {mode !== 'edit' && (
-              <div className="min-h-[320px] rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-5">
-                <MarkdownView text={draft} />
-              </div>
-            )}
-          </div>
-
-          {/* 첨부 */}
-          <div className="border-t border-[var(--line)] px-6 py-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[12px] tracking-[0.14em] text-[var(--faint)] uppercase">
-                첨부 파일 {attachments.length > 0 && `· ${attachments.length}`}
-              </h3>
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="rounded-full border border-[var(--line-strong)] bg-[var(--elev)] px-3 py-1.5 text-[12px] text-[var(--text)] hover:bg-[var(--elev-strong)]"
-              >
-                파일 추가
-              </button>
-            </div>
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files) void handleFiles(e.target.files)
-                e.target.value = ''
-              }}
-            />
-            <div
-              className={`rounded-2xl border border-dashed px-4 py-4 text-center text-[12px] ${dragOver ? 'border-[var(--accent)] text-[var(--text)]' : 'border-[var(--line-strong)] text-[var(--muted)]'}`}
-            >
-              이 영역에 파일을 끌어다 놓아도 됩니다 (파일당 최대 {formatBytes(MAX_ATTACHMENT_BYTES)})
-            </div>
-            {error && <p className="mt-3 text-[12px] text-[#e08a7a]">{error}</p>}
-            {attachments.length > 0 && (
-              <ul className="mt-4 space-y-2">
-                {attachments.map((att) => (
-                  <li
-                    key={att.id}
-                    className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] px-3.5 py-2.5"
+        {/* 본문 */}
+        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_310px] md:overflow-hidden">
+          {/* 메모 영역 */}
+          <section className="flex min-h-0 flex-col">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-3 sm:px-8">
+              <div className="inline-flex rounded-full border border-[var(--line)] bg-[var(--bg-soft)] p-1">
+                {MODES.map(([m, label]) => (
+                  <button
+                    key={m}
+                    onClick={() => setMode(m)}
+                    className={`rounded-full px-3.5 py-1.5 text-[12px] transition ${
+                      mode === m
+                        ? 'bg-[var(--elev-strong)] text-[var(--text)] shadow-sm'
+                        : 'text-[var(--muted)] hover:text-[var(--text)]'
+                    }`}
                   >
-                    <AttachmentIcon att={att} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px]">{att.name}</div>
-                      <div className="text-[11px] text-[var(--faint)]">
-                        {formatBytes(att.size)}
-                        {att.addedAt ? ` · ${new Date(att.addedAt).toLocaleDateString()}` : ''}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setPreviewId(previewId === att.id ? null : att.id)}
-                      className="shrink-0 rounded-lg px-2 py-1 text-[12px] text-[var(--muted)] hover:bg-[var(--elev)] hover:text-[var(--text)]"
-                    >
-                      미리보기
-                    </button>
-                    {isTextLike(att) && (
-                      <button
-                        onClick={() => importAsMemo(att)}
-                        className="shrink-0 rounded-lg px-2 py-1 text-[12px] text-[var(--muted)] hover:bg-[var(--elev)] hover:text-[var(--text)]"
-                      >
-                        메모로 가져오기
-                      </button>
-                    )}
-                    {att.dataUrl ? (
-                      <a
-                        href={att.dataUrl}
-                        download={att.name}
-                        className="shrink-0 rounded-lg px-2 py-1 text-[12px] text-[var(--muted)] hover:bg-[var(--elev)] hover:text-[var(--text)]"
-                      >
-                        다운로드
-                      </a>
-                    ) : (
-                      <span className="shrink-0 rounded-lg px-2 py-1 text-[12px] text-[var(--faint)]">불러오는 중…</span>
-                    )}
-                    <button
-                      onClick={() => {
-                        removeAttachment(node.id, att.id)
-                        if (previewId === att.id) setPreviewId(null)
-                      }}
-                      className="shrink-0 rounded-lg px-2 py-1 text-[12px] text-[#e08a7a] hover:bg-[var(--elev)]"
-                    >
-                      삭제
-                    </button>
-                  </li>
+                    {label}
+                  </button>
                 ))}
-              </ul>
-            )}
-            {previewAtt && <AttachmentPreview att={previewAtt} />}
-          </div>
+              </div>
+              <span className="text-[10.5px] tracking-[0.04em] text-[var(--faint)]">
+                {draft.trim() ? `${draft.trim().length.toLocaleString()}자` : '빈 메모'} · Markdown
+              </span>
+            </div>
+
+            <div className="min-h-0 flex-1 px-5 pb-6 sm:px-8 md:overflow-y-auto scrollbar-thin">
+              <div className={`grid gap-4 ${mode === 'split' ? 'lg:grid-cols-2' : ''}`}>
+                {mode !== 'preview' && (
+                  <div className="flex min-h-[320px] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)] transition focus-within:border-[var(--line-strong)] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_10%,transparent)]">
+                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] px-4 py-2.5">
+                      <span className="text-[10px] tracking-[0.18em] text-[var(--faint)] uppercase">Write</span>
+                      <span className="text-[10px] text-[var(--faint)]">Markdown</span>
+                    </div>
+                    <textarea
+                      value={draft}
+                      onChange={(e) => setDraft(e.currentTarget.value)}
+                      placeholder={'상세 메모를 Markdown으로 작성하세요.\n\n# 제목\n\n- 목록\n- **굵게**\n\n```\n코드 블록\n```'}
+                      autoFocus={mode === 'edit'}
+                      className="min-h-[280px] flex-1 resize-none bg-transparent p-4 font-mono text-[13px] leading-7 outline-none placeholder:text-[var(--faint)]"
+                    />
+                  </div>
+                )}
+                {mode !== 'edit' && (
+                  <div className="flex min-h-[320px] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)]">
+                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] px-4 py-2.5">
+                      <span className="text-[10px] tracking-[0.18em] text-[var(--faint)] uppercase">Preview</span>
+                      <span className="text-[10px] text-[var(--faint)]">GFM</span>
+                    </div>
+                    <div className="min-h-0 flex-1 p-5">
+                      <MarkdownView text={draft} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* 첨부 레일 */}
+          <aside className="flex min-h-0 flex-col border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_70%,transparent)] md:border-t-0 md:border-l">
+            <div className="shrink-0 px-4 pt-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] tracking-[0.2em] text-[var(--faint)] uppercase">Attachments</span>
+                  {attachments.length > 0 && (
+                    <span className="rounded-full bg-[var(--elev-strong)] px-1.5 py-0.5 text-[10px] leading-none text-[var(--muted)]">
+                      {attachments.length}
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--elev)] px-2.5 py-1 text-[11px] text-[var(--text)] transition hover:bg-[var(--elev-strong)]"
+                >
+                  <PlusIcon />
+                  추가
+                </button>
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) void handleFiles(e.target.files)
+                  e.target.value = ''
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className={`mt-3 flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed px-3 py-4 text-center transition ${
+                  dragOver
+                    ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-[var(--text)]'
+                    : 'border-[var(--line-strong)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:bg-[var(--elev)]'
+                }`}
+              >
+                <span className="grid h-8 w-8 place-items-center rounded-full border border-[var(--line)] bg-[var(--elev)] text-[var(--text)]">
+                  <PlusIcon />
+                </span>
+                <span className="text-[12px]">{dragOver ? '여기에 놓아 첨부' : '파일 끌어다 놓기'}</span>
+                <span className="text-[10px] text-[var(--faint)]">
+                  또는 클릭해서 선택 · 최대 {formatBytes(MAX_ATTACHMENT_BYTES)}
+                </span>
+              </button>
+              {error && (
+                <div className="mt-3 rounded-xl border border-[#e08a7a]/30 bg-[#e08a7a]/10 px-3 py-2 text-[11px] leading-5 text-[#e08a7a]">
+                  {error}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 space-y-2 px-4 pb-4 md:min-h-0 md:flex-1 md:overflow-y-auto scrollbar-thin">
+              {attachments.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--line)] bg-[var(--elev)] px-3 py-5 text-center text-[11px] leading-5 text-[var(--faint)]">
+                  첨부된 파일이 없습니다.
+                </div>
+              ) : (
+                attachments.map((att) => (
+                  <div
+                    key={att.id}
+                    className={`group rounded-2xl border bg-[var(--elev)] p-2.5 transition ${
+                      previewId === att.id
+                        ? 'border-[var(--accent)]'
+                        : 'border-[var(--line)] hover:border-[var(--line-strong)]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewId(previewId === att.id ? null : att.id)}
+                        className="shrink-0"
+                        title="미리보기"
+                      >
+                        <AttachmentIcon att={att} />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewId(previewId === att.id ? null : att.id)}
+                          className="block w-full truncate text-left text-[12.5px] text-[var(--text)]"
+                        >
+                          {att.name}
+                        </button>
+                        <div className="mt-0.5 text-[10.5px] text-[var(--faint)]">
+                          {formatBytes(att.size)}
+                          {att.addedAt ? ` · ${new Date(att.addedAt).toLocaleDateString()}` : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        title="삭제"
+                        aria-label={`${att.name} 삭제`}
+                        onClick={() => {
+                          removeAttachment(node.id, att.id)
+                          if (previewId === att.id) setPreviewId(null)
+                        }}
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[var(--faint)] opacity-60 transition hover:bg-[var(--elev-strong)] hover:text-[#e08a7a] group-hover:opacity-100"
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-[var(--line)] pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewId(previewId === att.id ? null : att.id)}
+                        className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[var(--elev-strong)] hover:text-[var(--text)]"
+                      >
+                        미리보기
+                      </button>
+                      {isTextLike(att) && (
+                        <button
+                          type="button"
+                          onClick={() => importAsMemo(att)}
+                          className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[var(--elev-strong)] hover:text-[var(--text)]"
+                        >
+                          메모로 가져오기
+                        </button>
+                      )}
+                      {att.dataUrl ? (
+                        <a
+                          href={att.dataUrl}
+                          download={att.name}
+                          className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[var(--elev-strong)] hover:text-[var(--text)]"
+                        >
+                          다운로드
+                        </a>
+                      ) : (
+                        <span className="px-2 py-1 text-[10.5px] text-[var(--faint)]">불러오는 중…</span>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
         </div>
+
+        {/* 첨부 미리보기 */}
+        {previewAtt && (
+          <div
+            data-attachment-preview
+            className="absolute inset-0 z-20 grid place-items-center bg-black/55 p-4 backdrop-blur-sm sm:p-8"
+            onClick={() => setPreviewId(null)}
+          >
+            <div
+              className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_96%,transparent)] shadow-[var(--shadow)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] px-5 py-3.5">
+                <AttachmentIcon att={previewAtt} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px] text-[var(--text)]">{previewAtt.name}</div>
+                  <div className="text-[10.5px] text-[var(--faint)]">
+                    {formatBytes(previewAtt.size)}
+                    {previewAtt.addedAt ? ` · ${new Date(previewAtt.addedAt).toLocaleString('ko-KR')}` : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewId(null)}
+                  aria-label="미리보기 닫기"
+                  title="닫기 (Esc)"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--muted)] transition hover:bg-[var(--elev)] hover:text-[var(--text)]"
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-auto p-5 scrollbar-thin">
+                <AttachmentPreviewContent att={previewAtt} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
+function CloseIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function PlusIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="M6 1.8v8.4M1.8 6h8.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function TrashIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path
+        d="M2.5 4h9M5.5 4V2.8h3V4M4 4l.4 7.2h5.2L10 4M6 6.2v3M8 6.2v3"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 function AttachmentIcon({ att }: { att: NodeAttachment }) {
   if (att.type.startsWith('image/') && att.dataUrl) {
-    return <img src={att.dataUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+    return (
+      <img
+        src={att.dataUrl}
+        alt=""
+        className="h-10 w-10 shrink-0 rounded-xl border border-[var(--line)] object-cover"
+      />
+    )
   }
   const glyph = att.type === 'application/pdf' ? 'PDF' : isMarkdownFile(att) ? 'MD' : att.type.startsWith('text/') ? 'TXT' : 'FILE'
   return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--elev-strong)] text-[10px] font-semibold text-[var(--muted)]">
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--elev-strong)] text-[9px] font-semibold tracking-[0.08em] text-[var(--muted)]">
       {glyph}
     </span>
   )
 }
 
-function AttachmentPreview({ att }: { att: NodeAttachment }) {
+function AttachmentPreviewContent({ att }: { att: NodeAttachment }) {
   const dataUrl = att.dataUrl
   const text = useMemo(() => (isTextLike(att) && dataUrl ? dataUrlToText(dataUrl) : ''), [att, dataUrl])
+  if (!dataUrl) {
+    return (
+      <p className="text-[13px] leading-6 text-[var(--muted)]">
+        첨부 파일 본문을 불러오지 못했습니다. GitHub 동기화 상태를 확인해 주세요.
+      </p>
+    )
+  }
+  if (att.type.startsWith('image/')) {
+    return <img src={dataUrl} alt={att.name} className="mx-auto max-h-[60vh] w-auto rounded-2xl" />
+  }
+  if (att.type === 'application/pdf') {
+    return <iframe title={att.name} src={dataUrl} className="h-[62vh] w-full rounded-2xl bg-white" />
+  }
+  if (isMarkdownFile(att)) {
+    return <MarkdownView text={text} />
+  }
+  if (isTextLike(att)) {
+    return (
+      <pre className="max-h-[60vh] overflow-auto font-mono text-[12px] leading-6 whitespace-pre-wrap scrollbar-thin">
+        {text || '(빈 파일)'}
+      </pre>
+    )
+  }
   return (
-    <div className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-4">
-      <div className="mb-3 text-[12px] text-[var(--muted)]">{att.name} 미리보기</div>
-      {!dataUrl ? (
-        <p className="text-[13px] text-[var(--muted)]">첨부 파일 본문을 불러오지 못했습니다. GitHub 동기화 상태를 확인해 주세요.</p>
-      ) : att.type.startsWith('image/') ? (
-        <img src={dataUrl} alt={att.name} className="max-h-[420px] w-auto rounded-xl" />
-      ) : att.type === 'application/pdf' ? (
-        <iframe title={att.name} src={dataUrl} className="h-[420px] w-full rounded-xl bg-white" />
-      ) : isMarkdownFile(att) ? (
-        <MarkdownView text={text} />
-      ) : isTextLike(att) ? (
-        <pre className="max-h-[360px] overflow-auto font-mono text-[12px] leading-6 whitespace-pre-wrap scrollbar-thin">{text || '(빈 파일)'}</pre>
-      ) : (
-        <p className="text-[13px] text-[var(--muted)]">
-          이 파일 형식은 미리볼 수 없습니다. <a href={dataUrl} download={att.name} className="underline">다운로드</a>해서 확인하세요.
-        </p>
-      )}
-    </div>
+    <p className="text-[13px] text-[var(--muted)]">
+      이 파일 형식은 미리볼 수 없습니다.{' '}
+      <a href={dataUrl} download={att.name} className="text-[var(--accent)] underline underline-offset-2">
+        다운로드
+      </a>
+      해서 확인하세요.
+    </p>
   )
 }
