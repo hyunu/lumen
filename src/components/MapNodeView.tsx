@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import type { LayoutBox, MapNode, Side } from '../types'
 import { hasNodeDetail } from '../types'
@@ -23,6 +23,31 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
   const toggleCollapse = useStore((s) => s.toggleCollapse)
   const openDetail = useStore((s) => s.openDetail)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [hovered, setHovered] = useState(false)
+  const hideTimer = useRef<number | null>(null)
+
+  const showActions = () => {
+    if (hideTimer.current !== null) {
+      window.clearTimeout(hideTimer.current)
+      hideTimer.current = null
+    }
+    setHovered(true)
+  }
+
+  // 노드와 버튼 사이의 빈 틈을 지날 때 잠깐 유지해서 버튼으로 이동할 수 있게 한다.
+  const hideActionsSoon = () => {
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    hideTimer.current = window.setTimeout(() => {
+      hideTimer.current = null
+      setHovered(false)
+    }, 160)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!editing) return
@@ -34,11 +59,14 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
 
   const outward: Side = node.side === 'left' ? 'left' : 'right'
   const plusSides: Side[] = isRoot ? ['left', 'right'] : [outward]
+  const actionVis = `transition-opacity duration-150 ${hovered ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`
 
   return (
     <div
       data-node={node.id}
-      className="group absolute pointer-events-auto"
+      className="absolute pointer-events-auto"
+      onPointerEnter={showActions}
+      onPointerLeave={hideActionsSoon}
       style={{
         transform: `translate(${box.x}px, ${box.y}px)`,
         width: box.width,
@@ -81,6 +109,7 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
             defaultValue={node.text}
             className={`h-full w-full bg-transparent outline-none ${isRoot ? 'text-center font-serif text-[22px]' : 'text-[14.5px]'}`}
             onPointerDown={(e) => e.stopPropagation()}
+          onPointerEnter={showActions}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.key === 'Process') return
               if (e.key === 'Enter') {
@@ -125,11 +154,12 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
           key={side}
           title={side === 'left' ? '왼쪽 가지' : '자식 추가'}
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerEnter={showActions}
           onClick={(e) => {
             e.stopPropagation()
             addChild(isRoot ? side : undefined)
           }}
-          className="absolute top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--bg)] text-[13px] text-[var(--muted)] hover:text-[var(--text)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
+          className={`absolute top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--bg)] text-[13px] text-[var(--muted)] before:absolute before:top-1/2 before:h-9 before:w-3 before:-translate-y-1/2 before:content-[''] hover:text-[var(--text)] ${side === 'right' ? 'before:left-[-8px]' : 'before:right-[-8px]'} ${actionVis}`}
           style={side === 'right' ? { right: -30 } : { left: -30 }}
         >
           +
@@ -141,11 +171,12 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
           title="상세 열기 (⌘Enter)"
           aria-label="상세 열기"
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerEnter={showActions}
           onClick={(e) => {
             e.stopPropagation()
             openDetail(node.id)
           }}
-          className="absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full border border-[var(--line-strong)] text-[var(--muted)] ring-1 ring-[var(--line)] hover:text-[var(--text)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
+          className={`absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full border border-[var(--line-strong)] text-[var(--muted)] ring-1 ring-[var(--line)] hover:text-[var(--text)] ${actionVis}`}
           style={{ background: box.color, color: '#1c1916' }}
         >
           <ExpandIcon />
@@ -157,11 +188,12 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
           title={`상세 내용 있음${node.attachments?.length ? ` · 첨부 ${node.attachments.length}` : ''} — 클릭해 열기`}
           aria-label="상세 내용 열기"
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerEnter={showActions}
           onClick={(e) => {
             e.stopPropagation()
             openDetail(node.id)
           }}
-          className="absolute -right-2 -bottom-2 flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] leading-4 text-[var(--muted)] shadow-sm hover:text-[var(--text)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
+          className={`absolute -right-2 -bottom-2 flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] leading-4 text-[var(--muted)] shadow-sm hover:text-[var(--text)] ${actionVis}`}
         >
           <PaperclipIcon />
           {node.attachments?.length ? node.attachments.length : ''}
@@ -172,11 +204,12 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
         <button
           title="접기/펼치기"
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerEnter={showActions}
           onClick={(e) => {
             e.stopPropagation()
             toggleCollapse()
           }}
-          className="absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-[var(--bg)] text-[10px] text-[var(--muted)] ring-1 ring-[var(--line)] opacity-0 pointer-events-none transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
+          className={`absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-full bg-[var(--bg)] text-[10px] text-[var(--muted)] ring-1 ring-[var(--line)] ${actionVis}`}
         >
           {node.collapsed ? '+' : '–'}
         </button>
