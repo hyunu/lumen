@@ -166,7 +166,7 @@ export function NodeDetailPanel() {
 
   return (
     <div
-      className="absolute inset-0 z-30 grid place-items-center bg-black/45 p-3 backdrop-blur-md sm:p-6"
+      className="absolute inset-0 z-30 grid place-items-center bg-[var(--scrim)] p-3 backdrop-blur-md sm:p-6"
       onClick={closeDetail}
       onDragOver={(e) => {
         e.preventDefault()
@@ -182,9 +182,13 @@ export function NodeDetailPanel() {
       }}
     >
       <div
-        className="animate-sheet-in relative flex max-h-[92vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-[26px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_94%,transparent)] shadow-[var(--shadow)] backdrop-blur-xl sm:rounded-[30px]"
+        className="animate-sheet-in relative flex max-h-[92vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-[26px] border border-[color-mix(in_srgb,var(--line-strong)_65%,transparent)] bg-[color-mix(in_srgb,var(--bg-soft)_88%,var(--bg))] shadow-[var(--shadow)] sm:rounded-[30px]"
         onClick={(e) => e.stopPropagation()}
       >
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] opacity-80"
+          style={{ background: `linear-gradient(90deg, transparent, ${project?.color ?? 'var(--accent)'} 30%, var(--accent) 70%, transparent)` }}
+        />
         {/* 헤더 */}
         <header className="shrink-0 border-b border-[var(--line)] px-5 pt-5 pb-4 sm:px-8 sm:pt-6 sm:pb-5">
           <div className="flex items-center justify-between gap-4">
@@ -227,7 +231,7 @@ export function NodeDetailPanel() {
               if (e.key === 'Escape') e.currentTarget.blur()
             }}
             placeholder="노드 제목"
-            className="mt-3 w-full bg-transparent pr-4 font-serif text-[26px] leading-tight font-medium tracking-tight outline-none placeholder:text-[var(--faint)] sm:text-[32px]"
+            className="mt-3 w-full bg-transparent pr-4 font-serif text-[26px] leading-tight font-medium tracking-tight caret-[var(--accent)] outline-none placeholder:text-[var(--faint)] sm:text-[32px]"
           />
         </header>
 
@@ -236,14 +240,14 @@ export function NodeDetailPanel() {
           {/* 메모 영역 */}
           <section className="flex min-h-0 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-3 sm:px-8">
-              <div className="inline-flex rounded-full border border-[var(--line)] bg-[var(--bg-soft)] p-1">
+              <div className="inline-flex rounded-full border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_70%,transparent)] p-1">
                 {MODES.map(([m, label]) => (
                   <button
                     key={m}
                     onClick={() => setMode(m)}
                     className={`rounded-full px-3.5 py-1.5 text-[12px] transition ${
                       mode === m
-                        ? 'bg-[var(--elev-strong)] text-[var(--text)] shadow-sm'
+                        ? 'bg-[color-mix(in_srgb,var(--accent)_16%,var(--bg-soft))] text-[var(--text)] shadow-sm ring-1 ring-[color-mix(in_srgb,var(--accent)_35%,transparent)]'
                         : 'text-[var(--muted)] hover:text-[var(--text)]'
                     }`}
                   >
@@ -259,9 +263,12 @@ export function NodeDetailPanel() {
             <div className="px-5 pb-6 sm:px-8">
               <div className={`grid gap-4 ${mode === 'split' ? 'lg:grid-cols-2' : ''}`}>
                 {mode !== 'preview' && (
-                  <div className="flex h-[clamp(260px,46vh,520px)] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)] transition focus-within:border-[var(--line-strong)] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_10%,transparent)]">
-                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] px-4 py-2.5">
-                      <span className="text-[10px] tracking-[0.18em] text-[var(--faint)] uppercase">Write</span>
+                  <div className="flex h-[clamp(260px,46vh,520px)] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg)] transition focus-within:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_12%,transparent)]">
+                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_60%,transparent)] px-4 py-2.5">
+                      <span className="flex items-center gap-1.5 text-[10px] tracking-[0.18em] text-[var(--muted)] uppercase">
+                        <span className="h-1 w-1 rounded-full bg-[var(--accent)]" />
+                        Write
+                      </span>
                       <span className="text-[10px] text-[var(--faint)]">Markdown</span>
                     </div>
                     <textarea
@@ -269,14 +276,17 @@ export function NodeDetailPanel() {
                       onChange={(e) => setDraft(e.currentTarget.value)}
                       placeholder={'상세 메모를 Markdown으로 작성하세요.\n\n# 제목\n\n- 목록\n- **굵게**\n\n```\n코드 블록\n```'}
                       autoFocus={mode === 'edit'}
-                      className="min-h-0 flex-1 resize-none overflow-y-auto bg-transparent p-4 font-mono text-[13px] leading-7 outline-none placeholder:text-[var(--faint)] scrollbar-thin"
+                      className="min-h-0 flex-1 resize-none overflow-y-auto bg-transparent p-4 font-mono text-[13px] leading-7 text-[var(--text)] caret-[var(--accent)] outline-none placeholder:text-[var(--faint)] scrollbar-thin"
                     />
                   </div>
                 )}
                 {mode !== 'edit' && (
-                  <div className="flex h-[clamp(260px,46vh,520px)] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg-soft)]">
-                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] px-4 py-2.5">
-                      <span className="text-[10px] tracking-[0.18em] text-[var(--faint)] uppercase">Preview</span>
+                  <div className="flex h-[clamp(260px,46vh,520px)] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg)]">
+                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_60%,transparent)] px-4 py-2.5">
+                      <span className="flex items-center gap-1.5 text-[10px] tracking-[0.18em] text-[var(--muted)] uppercase">
+                        <span className="h-1 w-1 rounded-full bg-[var(--accent)]" />
+                        Preview
+                      </span>
                       <span className="text-[10px] text-[var(--faint)]">GFM</span>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-thin">
@@ -289,20 +299,20 @@ export function NodeDetailPanel() {
           </section>
 
           {/* 첨부 레일 */}
-          <aside className="flex min-h-0 flex-col border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_70%,transparent)] md:overflow-hidden md:border-t-0 md:border-l">
+          <aside className="flex min-h-0 flex-col border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--accent)_5%,var(--bg-soft))] md:overflow-hidden md:border-t-0 md:border-l">
             <div className="shrink-0 px-4 pt-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] tracking-[0.2em] text-[var(--faint)] uppercase">Attachments</span>
                   {attachments.length > 0 && (
-                    <span className="rounded-full bg-[var(--elev-strong)] px-1.5 py-0.5 text-[10px] leading-none text-[var(--muted)]">
+                    <span className="rounded-full bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] px-1.5 py-0.5 text-[10px] leading-none text-[var(--accent)]">
                       {attachments.length}
                     </span>
                   )}
                 </div>
                 <button
                   onClick={() => fileRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--elev)] px-2.5 py-1 text-[11px] text-[var(--text)] transition hover:bg-[var(--elev-strong)]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-2.5 py-1 text-[11px] text-[var(--text)] transition hover:bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]"
                 >
                   <PlusIcon />
                   추가
@@ -323,11 +333,11 @@ export function NodeDetailPanel() {
                 onClick={() => fileRef.current?.click()}
                 className={`mt-3 flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed px-3 py-4 text-center transition ${
                   dragOver
-                    ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-[var(--text)]'
-                    : 'border-[var(--line-strong)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:bg-[var(--elev)]'
+                    ? 'border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] text-[var(--text)]'
+                    : 'border-[color-mix(in_srgb,var(--accent)_28%,var(--line-strong))] text-[var(--muted)] hover:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--accent)_7%,transparent)]'
                 }`}
               >
-                <span className="grid h-8 w-8 place-items-center rounded-full border border-[var(--line)] bg-[var(--elev)] text-[var(--text)]">
+                <span className="grid h-8 w-8 place-items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] text-[var(--accent)]">
                   <PlusIcon />
                 </span>
                 <span className="text-[12px]">{dragOver ? '여기에 놓아 첨부' : '파일 끌어다 놓기'}</span>
@@ -336,7 +346,7 @@ export function NodeDetailPanel() {
                 </span>
               </button>
               {error && (
-                <div className="mt-3 rounded-xl border border-[#e08a7a]/30 bg-[#e08a7a]/10 px-3 py-2 text-[11px] leading-5 text-[#e08a7a]">
+                <div className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-[11px] leading-5 text-[var(--danger)]">
                   {error}
                 </div>
               )}
@@ -344,17 +354,17 @@ export function NodeDetailPanel() {
 
             <div className="mt-3 space-y-2 px-4 pb-4 md:min-h-0 md:flex-1 md:overflow-y-auto scrollbar-thin">
               {attachments.length === 0 ? (
-                <div className="rounded-2xl border border-[var(--line)] bg-[var(--elev)] px-3 py-5 text-center text-[11px] leading-5 text-[var(--faint)]">
+                <div className="rounded-2xl border border-dashed border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--bg)_55%,transparent)] px-3 py-5 text-center text-[11px] leading-5 text-[var(--faint)]">
                   첨부된 파일이 없습니다.
                 </div>
               ) : (
                 attachments.map((att) => (
                   <div
                     key={att.id}
-                    className={`group rounded-2xl border bg-[var(--elev)] p-2.5 transition ${
+                    className={`group rounded-2xl border bg-[color-mix(in_srgb,var(--bg)_78%,var(--bg-soft))] p-2.5 transition ${
                       previewId === att.id
-                        ? 'border-[var(--accent)]'
-                        : 'border-[var(--line)] hover:border-[var(--line-strong)]'
+                        ? 'border-[var(--accent)] ring-1 ring-[color-mix(in_srgb,var(--accent)_30%,transparent)]'
+                        : 'border-[var(--line)] hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line-strong))]'
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -387,7 +397,7 @@ export function NodeDetailPanel() {
                           removeAttachment(node.id, att.id)
                           if (previewId === att.id) setPreviewId(null)
                         }}
-                        className="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[var(--faint)] opacity-60 transition hover:bg-[var(--elev-strong)] hover:text-[#e08a7a] group-hover:opacity-100"
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[var(--faint)] opacity-60 transition hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:text-[var(--danger)] group-hover:opacity-100"
                       >
                         <TrashIcon />
                       </button>
@@ -396,7 +406,7 @@ export function NodeDetailPanel() {
                       <button
                         type="button"
                         onClick={() => setPreviewId(previewId === att.id ? null : att.id)}
-                        className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[var(--elev-strong)] hover:text-[var(--text)]"
+                        className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] hover:text-[var(--text)]"
                       >
                         미리보기
                       </button>
@@ -404,7 +414,7 @@ export function NodeDetailPanel() {
                         <button
                           type="button"
                           onClick={() => importAsMemo(att)}
-                          className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[var(--elev-strong)] hover:text-[var(--text)]"
+                          className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] hover:text-[var(--text)]"
                         >
                           메모로 가져오기
                         </button>
@@ -413,7 +423,7 @@ export function NodeDetailPanel() {
                         <a
                           href={att.dataUrl}
                           download={att.name}
-                          className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[var(--elev-strong)] hover:text-[var(--text)]"
+                          className="rounded-lg px-2 py-1 text-[10.5px] text-[var(--muted)] transition hover:bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] hover:text-[var(--text)]"
                         >
                           다운로드
                         </a>
@@ -432,11 +442,11 @@ export function NodeDetailPanel() {
         {previewAtt && (
           <div
             data-attachment-preview
-            className="absolute inset-0 z-20 grid place-items-center bg-black/55 p-4 backdrop-blur-sm sm:p-8"
+            className="absolute inset-0 z-20 grid place-items-center bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] p-4 backdrop-blur-md sm:p-8"
             onClick={() => setPreviewId(null)}
           >
             <div
-              className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_96%,transparent)] shadow-[var(--shadow)]"
+              className="animate-sheet-in flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-[color-mix(in_srgb,var(--line-strong)_65%,transparent)] bg-[color-mix(in_srgb,var(--bg-soft)_88%,var(--bg))] shadow-[var(--shadow)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] px-5 py-3.5">
@@ -505,13 +515,13 @@ function AttachmentIcon({ att }: { att: NodeAttachment }) {
       <img
         src={att.dataUrl}
         alt=""
-        className="h-10 w-10 shrink-0 rounded-xl border border-[var(--line)] object-cover"
+        className="h-10 w-10 shrink-0 rounded-xl border border-[color-mix(in_srgb,var(--accent)_25%,var(--line))] object-cover"
       />
     )
   }
   const glyph = att.type === 'application/pdf' ? 'PDF' : isMarkdownFile(att) ? 'MD' : att.type.startsWith('text/') ? 'TXT' : 'FILE'
   return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--elev-strong)] text-[9px] font-semibold tracking-[0.08em] text-[var(--muted)]">
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[color-mix(in_srgb,var(--accent)_25%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_10%,var(--bg-soft))] text-[9px] font-semibold tracking-[0.08em] text-[var(--accent)]">
       {glyph}
     </span>
   )
