@@ -30,7 +30,11 @@ export function Canvas() {
   useEffect(() => {
     setFontsReady(false)
     clearMeasureCache()
-    void document.fonts.ready.then(() => setFontsReady(true))
+    void document.fonts.ready.then(() => {
+      // 웹폰트가 로드된 뒤 다시 측정해야 글자 폭이 정확해진다.
+      clearMeasureCache()
+      setFontsReady(true)
+    })
   }, [fontId])
 
   const layout = useMemo(() => {
