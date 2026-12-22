@@ -76,41 +76,25 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
         zIndex: selected || editing ? 5 : 2,
       }}
     >
-      <button
-        type="button"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation()
-          select(node.id)
-        }}
-        onDoubleClick={(e) => {
-          e.stopPropagation()
-          startEdit(node.id)
-        }}
-        className={`group relative flex h-full w-full items-center ${isRoot ? 'justify-center rounded-[22px]' : 'rounded-[14px]'} border px-[18px] text-left backdrop-blur-md ${
-          selected
-            ? 'border-transparent'
-            : 'border-[var(--line)] hover:border-[var(--line-strong)]'
-        }`}
-        style={{
-          background: isRoot
-            ? `linear-gradient(180deg, color-mix(in srgb, ${box.color} 28%, var(--elev-strong)), color-mix(in srgb, ${box.color} 12%, var(--elev)))`
-            : 'var(--elev-strong)',
-          boxShadow: selected
-            ? `0 0 0 1px var(--bg), 0 0 0 3px ${box.color}, 0 18px 50px color-mix(in srgb, ${box.color} 28%, transparent)`
-            : isRoot
-              ? `0 16px 40px color-mix(in srgb, ${box.color} 18%, transparent)`
-              : '0 10px 28px rgba(0,0,0,0.18)',
-        }}
-      >
-        {editing ? (
+      {/* 편집 중에는 input이 button 안에 들어가지 않도록 별도 컨테이너로 렌더링한다.
+          (button 내부 input에서 Space를 누르면 button 클릭으로 처리되어 편집이 취소됨) */}
+      {editing ? (
+        <div
+          className={`relative flex h-full w-full items-center ${isRoot ? 'justify-center rounded-[22px]' : 'rounded-[14px]'} border border-transparent px-[18px] text-left backdrop-blur-md`}
+          style={{
+            background: isRoot
+              ? `linear-gradient(180deg, color-mix(in srgb, ${box.color} 28%, var(--elev-strong)), color-mix(in srgb, ${box.color} 12%, var(--elev)))`
+              : 'var(--elev-strong)',
+            boxShadow: `0 0 0 1px var(--bg), 0 0 0 3px ${box.color}, 0 18px 50px color-mix(in srgb, ${box.color} 28%, transparent)`,
+          }}
+        >
           <input
             ref={inputRef}
             defaultValue={node.text}
             className={`h-full w-full bg-transparent outline-none ${isRoot ? 'text-center font-serif text-[22px]' : 'text-[14.5px]'}`}
             onPointerDown={(e) => e.stopPropagation()}
-          onPointerEnter={showActions}
             onKeyDown={(e) => {
+              e.stopPropagation()
               if (e.nativeEvent.isComposing || e.key === 'Process') return
               if (e.key === 'Enter') {
                 e.preventDefault()
@@ -128,7 +112,35 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
             }}
             onBlur={(e) => commitEdit(e.currentTarget.value, node.id)}
           />
-        ) : (
+        </div>
+      ) : (
+        <button
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            select(node.id)
+          }}
+          onDoubleClick={(e) => {
+            e.stopPropagation()
+            startEdit(node.id)
+          }}
+          className={`group relative flex h-full w-full items-center ${isRoot ? 'justify-center rounded-[22px]' : 'rounded-[14px]'} border px-[18px] text-left backdrop-blur-md ${
+            selected
+              ? 'border-transparent'
+              : 'border-[var(--line)] hover:border-[var(--line-strong)]'
+          }`}
+          style={{
+            background: isRoot
+              ? `linear-gradient(180deg, color-mix(in srgb, ${box.color} 28%, var(--elev-strong)), color-mix(in srgb, ${box.color} 12%, var(--elev)))`
+              : 'var(--elev-strong)',
+            boxShadow: selected
+              ? `0 0 0 1px var(--bg), 0 0 0 3px ${box.color}, 0 18px 50px color-mix(in srgb, ${box.color} 28%, transparent)`
+              : isRoot
+                ? `0 16px 40px color-mix(in srgb, ${box.color} 18%, transparent)`
+                : '0 10px 28px rgba(0,0,0,0.18)',
+          }}
+        >
           <span
             title={node.text}
             className={`w-full truncate ${isRoot ? 'text-center font-serif text-[22px] tracking-tight' : 'text-[14.5px] font-medium'} ${
@@ -137,17 +149,17 @@ export function MapNodeView({ node, box, isRoot, selected, editing, dimmed, chil
           >
             {node.text || '아이디어'}
           </span>
-        )}
+        </button>
+      )}
 
-        {node.collapsed && childCount > 0 && (
-          <span
-            className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full px-1.5 text-[10px] leading-5"
-            style={{ background: box.color, color: '#1c1916' }}
-          >
-            {childCount}
-          </span>
-        )}
-      </button>
+      {node.collapsed && childCount > 0 && (
+        <span
+          className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full px-1.5 text-[10px] leading-5"
+          style={{ background: box.color, color: '#1c1916' }}
+        >
+          {childCount}
+        </span>
+      )}
 
       {selected && !editing && plusSides.map((side) => (
         <button

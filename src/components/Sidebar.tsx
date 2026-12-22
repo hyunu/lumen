@@ -79,10 +79,10 @@ export function Sidebar() {
                 active ? 'bg-[var(--elev-strong)]' : 'hover:bg-[var(--elev)]'
               }`}
             >
-              <button className="flex w-full items-start gap-3 text-left" onClick={() => selectProject(p.id)}>
-                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
-                <span className="min-w-0 flex-1">
-                  {editingId === p.id ? (
+              {editingId === p.id ? (
+                <div className="flex w-full items-start gap-3 text-left">
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+                  <span className="min-w-0 flex-1">
                     <input
                       autoFocus
                       defaultValue={p.name}
@@ -93,19 +93,28 @@ export function Sidebar() {
                         setEditingId(null)
                       }}
                       onKeyDown={(e) => {
+                        e.stopPropagation()
                         if (e.nativeEvent.isComposing) return
                         if (e.key === 'Enter') e.currentTarget.blur()
                         if (e.key === 'Escape') setEditingId(null)
                       }}
                     />
-                  ) : (
-                    <span className="block truncate text-sm">{p.name}</span>
-                  )}
-                  <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
-                    {countNodes(p.nodes)} 노드 · {relativeTime(p.updatedAt)}
+                    <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
+                      {countNodes(p.nodes)} 노드 · {relativeTime(p.updatedAt)}
+                    </span>
                   </span>
-                </span>
-              </button>
+                </div>
+              ) : (
+                <button className="flex w-full items-start gap-3 text-left" onClick={() => selectProject(p.id)}>
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{p.name}</span>
+                    <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
+                      {countNodes(p.nodes)} 노드 · {relativeTime(p.updatedAt)}
+                    </span>
+                  </span>
+                </button>
+              )}
               <button
                 className="absolute top-2.5 right-2 grid h-7 w-7 place-items-center rounded-lg text-[var(--faint)] opacity-0 transition group-hover:opacity-100 hover:bg-[var(--elev)] hover:text-[var(--text)]"
                 onClick={(e) => {
