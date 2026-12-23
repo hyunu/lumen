@@ -24,7 +24,9 @@ function sizeOf(node: MapNode, isRoot: boolean): { width: number; height: number
   const min = isRoot ? 128 : 76
   const max = isRoot ? MAX_ROOT_W : MAX_W
   const text = node.text.trim() || '아이디어'
-  const width = Math.ceil(Math.max(min, Math.min(max, measureText(text, font) + pad * 2)))
+  // border(양쪽 2px)와 서브픽셀 반올림 여유를 포함해야 실제 렌더링에서 말줄임이 생기지 않는다.
+  const chrome = pad * 2 + 4
+  const width = Math.ceil(Math.max(min, Math.min(max, measureText(text, font) + chrome)))
   return { width, height: isRoot ? ROOT_H : NODE_H }
 }
 
