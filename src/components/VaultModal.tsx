@@ -85,7 +85,7 @@ export function VaultModal() {
                 onClick={() => void disconnectGithubVault()}
                 className="text-[12px] text-[var(--faint)] hover:text-[var(--muted)]"
               >
-                로그아웃
+                연결 해제
               </button>
             </div>
           ) : (

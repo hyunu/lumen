@@ -26,7 +26,6 @@ import {
   writeVault,
   type VaultPayload,
 } from './vault'
-import { seedProjects } from './seed'
 import { useStore } from '../store'
 import { useVault } from '../vaultStore'
 
@@ -254,17 +253,7 @@ export async function disconnectVault(): Promise<void> {
 export async function disconnectGithubVault(): Promise<void> {
   if (timer) window.clearTimeout(timer)
   await disconnectGithubAuth()
-  const seeded = seedProjects()
-  useStore.setState({
-    projects: seeded,
-    activeProjectId: seeded[0].id,
-    selectedId: seeded[0].rootId,
-    editingId: null,
-    overlay: 'none',
-    past: [],
-    future: [],
-    fitNonce: useStore.getState().fitNonce + 1,
-  })
+  // 연결만 해제하고 현재 프로젝트 데이터는 로컬에 그대로 유지한다.
   refreshStatus(hasRemote() ? 'saved' : 'local')
 }
 
